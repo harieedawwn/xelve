@@ -252,7 +252,7 @@ Do (tune, do NOT rewrite the swing system):
 - **Hand reacts:** fist rotates with the blade; on hit the weapon recoils 4–8° against the swing direction (bigger on armour/metal).
 - **Pace:** enemy speeds +20% over current values; player walk 2.0 m/s (not faster), short run bursts only where the level is a corridor chase. Waves flow (next wave at ≤1 alive, from P15); add a 0.4–0.8 s "breath" between waves so it isn't a blur.
 Done when: [ ] side-by-side GIF/screens of a slow vs fast swipe show clearly different blade angles · [ ] L1–L3 timings logged (target: no dead time > 1.2 s, total within ±15% of P15's)
-Model: Opus 5.5 · medium — feel tuning
+Model: Sonnet 5.5 · medium — tuning an existing system
 Deploy: yes · Screenshots: ≤3
 
 ## P24 · Boss 1 làm lại — Người gác [TODO]
@@ -272,7 +272,7 @@ Do — rewrite combat.md#6 first with the design below, then build it:
 - Đỡ, ‹ › always on screen. Checkpoint between phases (dying restarts the current phase, not the fight).
 - Keep the drops and the radio line from story.md v2.
 Done when: [ ] headless bot wins with only Né + light weapon and with Phản đòn · [ ] he is never idle > 1.2 s in phases 1–2 (log) · [ ] screenshots of each phase
-Model: Opus 5.5 · medium — creature design + fight design
+Model: Sonnet 5.5 · medium — design is fully written above; raise to high only if it fails twice
 Deploy: yes · Screenshots: ≤4
 
 ## P25 · Cửa qua màn & chuyển cảnh trắng [TODO]
