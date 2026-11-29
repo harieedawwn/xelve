@@ -1,5 +1,5 @@
 // Chapter 1 runner: one scene for every rail level, driven by src/levels/ch1/Lx.ts data (levels.md).
-// title (first launch only) → wake / fade-in → walk → encounters → pickups → voice message → level end (unlocks, Xưởng, next level).
+// title (first launch only) → wake / fade-in → walk → encounters → pickups → level end (unlocks, Xưởng, next level).
 import * as THREE from 'three'
 import { QUALITY, Tier } from '../core/quality'
 import { Renderer } from '../render/pipeline'
@@ -36,7 +36,6 @@ import { addExitDoor } from '../levels/exitDoor'
 import { DOOR_SEQ, doorPhase } from '../levels/doorSeq'
 import { Defense, DEFENSE, canBlockWith } from '../combat/defense'
 import { CombatPad } from '../ui/combatPad'
-import { playVoice } from '../story/voice'
 import { completeLevel, pickupName, MATERIAL_GIVE } from '../story/progress'
 import { pickupMesh } from '../story/pickups'
 import { Forge } from '../forge/forge'
@@ -68,7 +67,7 @@ rig.onStep = () => audio.step()
 let state: State = 'title'
 const php = new PlayerHP(), bus = new Bus()
 let hp = MAX_HP
-let encIdx = 0, waveIdx = -1, pickIdx = 0, msgDone = false, enemies: Enemy[] = []
+let encIdx = 0, waveIdx = -1, pickIdx = 0, enemies: Enemy[] = []
 let breathT = 0, desat = 0, vigT = 0, clearT = 0, deadT = 0, impactQ = 0, lastImpact = -9, pickT = 0, hold: THREE.Object3D | null = null
 const prevQ = new THREE.Quaternion()
 const player = new THREE.Vector3()
@@ -279,9 +278,7 @@ function step(realDt: number) {
     else if (busy) { /* finish the straggler before pickups, message or the level end */ }
     else if (pk && rig.s >= pk.atS && !enc) startPick()
     else if (pk && rig.s >= pk.atS && enc && enc.atS > pk.atS) startPick()
-    else if (!msgDone && lv.message && rig.s >= lv.message.atS && (!enc || enc.atS > lv.message.atS)) { msgDone = true; playVoice(lv.message.id) }
-    else if (!enc && !pk && rig.s >= lv.length - 0.5) { rig.targetSpeed = 0; if (rig.speed < 0.05 && msgDone === !!lv.message) finishLevel() }
-    else if (!enc && !pk && lv.message && !msgDone) { /* waiting for the message position */ }
+    else if (!enc && !pk && rig.s >= lv.length - 0.5) { rig.targetSpeed = 0; if (rig.speed < 0.05) finishLevel() }
   } else if (state === 'door') doorStep(realDt)
   else if (state === 'fight' || state === 'clear') rig.targetSpeed = 0
   else if (state === 'pick') rig.targetSpeed = Math.min(PACE.pickWalk, lv.speed)

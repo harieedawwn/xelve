@@ -1,4 +1,4 @@
-/* HUD v2: HP bars, Lực, boss bar, contextual slabs, captions, voice, pickup, tutorial. Transforms/opacity only. */
+/* HUD v2: HP bars, Lực, boss bar, contextual slabs, captions, pickup, tutorial. Transforms/opacity only. */
 /* HP: 6 short skewed ink bars, each with a paper hairline */
 .hp { position: fixed; top: calc(var(--safe-t) + var(--u)); left: calc(var(--safe-l) + var(--u) * 1.8); display: flex; gap: 5px; pointer-events: none !important; }
 .hp i { display: block; width: clamp(9px, 2vmin, 14px); height: clamp(18px, 4.4vmin, 28px); background: var(--ink); outline: 1px solid var(--paper); transform: skewX(var(--skew)); transform-origin: bottom; transition: transform 140ms var(--ease-in), background 140ms; }
@@ -38,15 +38,6 @@
 .pickcap { bottom: calc(var(--safe-b) + 8vmin); transform: translate(-50%, 8px); }
 .pickcap.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* voice message: ink slab with a diagonal cut, waveform + source/time, typed line */
-.voice { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 6vmin); transform: translate(-50%, 8px); width: min(72vw, 640px); background: var(--ink); color: var(--paper); padding: 1.3vmin calc(var(--cut) + 2vmin) 1.6vmin calc(var(--cut) + 1.2vmin); clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); opacity: 0; transition: opacity 200ms, transform 300ms var(--ease-in); pointer-events: auto; }
-.voice.show { opacity: 1; transform: translate(-50%, 0); }
-.voice .vh { display: flex; align-items: center; gap: 1vmin; font: 600 clamp(10px, 1.9vmin, 13px)/1.1 var(--f); letter-spacing: .04em; color: var(--paper-2); margin-bottom: .8vmin; min-width: 0; }
-.voice .vh span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.voice .vh svg { flex: none; width: 18px; height: 18px; stroke: var(--ve); stroke-width: 2; fill: none; }
-.voice.static .vh svg { stroke: var(--paper-2); transform: scaleY(.25); }
-.voice p { font: 600 clamp(14px, 2.8vmin, 20px)/1.4 var(--f); min-height: 1.4em; max-height: 2.8em; overflow: hidden; }
-.voice .ring { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--ve); transform: scaleX(0); transform-origin: left; }
 .whiteout { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none !important; transition: opacity 1.2s linear; }
 .whiteout.show { opacity: 1; }
 

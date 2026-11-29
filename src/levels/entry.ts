@@ -35,5 +35,5 @@ export const PACE = {
   breath: 0.6,      // s: after an overlap resume the next wave waits this long (no blur of back-to-back waves)
   clear: 0.8,       // s clear beat (breath, glance) after the last kill of a stop
   clearSlow: 0.4,   // s of slow-mo on that kill
-  pickWalk: 0.7,    // m/s while a pickup is held in front of the eyes (signals play while walking)
+  pickWalk: 0.7,    // m/s while a pickup is held in front of the eyes
 }

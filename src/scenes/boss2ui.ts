@@ -1,4 +1,4 @@
-// Đống arena DOM: boss bar, HP pips, voice message 6 (typed subtitle + waveform), white-out, chapter card.
+// Đống arena DOM: boss bar, HP pips, white-out, chapter card.
 import { DONG } from '../bosses/dong'
 import { el, ICON } from '../ui/dom'
 import { t } from '../i18n'
@@ -18,26 +18,14 @@ export function bossHud() {
   }
 }
 
-const WAVE = '<svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>'
 export function endingUi() {
   const ui = document.getElementById('ui')!
   return {
     whiteout(sec: number) { const w = el('div', 'whiteout'); w.style.transitionDuration = `${sec}s`; ui.append(w); requestAnimationFrame(() => w.classList.add('show')) },
-    /** voice message 6: waveform + time, typed at reading speed; the line breaks off into static */
-    voice(onStatic: () => void) {
-      const v = el('div', 'voice'), head = el('div', 'vh', WAVE + `<span>${t('msg.6.time')}</span>`), line = el('p')
-      v.append(head, line); ui.append(v); requestAnimationFrame(() => v.classList.add('show'))
-      const full = t('msg.6'); let i = 0
-      const tick = setInterval(() => {
-        line.textContent = full.slice(0, ++i)
-        if (i >= full.length) { clearInterval(tick); setTimeout(() => { v.classList.add('static'); onStatic() }, 350); setTimeout(() => v.classList.remove('show'), 4200) }
-      }, 55)
-      v.addEventListener('pointerdown', () => { i = full.length - 1 })
-    },
     card() {
-      const c = el('div', 'chcard'), sig = el('div', 'sig', `<b>${t('card.xel')}</b><i></i><b>${t('card.ve')}</b>`), h = el('h2', '', t('chapter.2')), s = el('p', '', t('locked.soon'))
+      const c = el('div', 'chcard'), h = el('h2', '', t('end.chapter')), s = el('p', '', t('chapter.2') + ' · ' + t('locked.soon'))
       const again = el('button', 'btn', ICON.restart + t('menu.restart')); again.onclick = () => location.reload()
-      c.append(sig, h, s, again); ui.append(c); requestAnimationFrame(() => c.classList.add('show'))
+      c.append(h, s, again); ui.append(c); requestAnimationFrame(() => c.classList.add('show'))
     },
   }
 }

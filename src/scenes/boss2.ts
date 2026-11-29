@@ -1,6 +1,6 @@
 // L8 boss arena — Đống (combat.md#7). Dev route: ?dong (&weapon=nhe|vua|nang, &tier=thap|tb|cao, &loi=1).
 // Cover arc + coverDash (‹ ›), throws / sweep / slam, arm-down opening → ↑ armRun to the seams, sóng chém from cover,
-// phase 3 roof rip, collapse → tally wall, message 6, tower, chapter card. Level flow is wired in P12.
+// phase 3 roof rip, collapse, tower, chapter card. Level flow is wired in P12.
 import * as THREE from 'three'
 import { Renderer } from '../render/pipeline'
 import { FX } from '../render/fx'
@@ -176,7 +176,7 @@ export function startBoss2(canvas: HTMLCanvasElement, renderer: Renderer, audio:
   const ending = (rt: number) => { // real-time beats after the collapse
     if (beat === 0 && rt > 3.2 && !rig.busy) { beat = 1; const f = wall().clone(), to = f.clone().add(new THREE.Vector3(0.6, 0, 3.1)); to.y = 0; rig.rail = new Rail([to.clone(), to.clone().add(new THREE.Vector3(0, 0, -0.5))]); rig.play(coverDash(rig.bodyPos.clone(), to, f)) }
     if (beat === 1 && rt > 6 && !rig.busy) { beat = 2 }
-    if (beat === 2 && rt > 9.4) { beat = 3; end.voice(() => audio.play('radio.crackle')) }
+    if (beat === 2 && rt > 9.4) { beat = 3 }
     if (beat === 3 && rt > 15.5) { beat = 4 }
     if (beat === 4 && rt > 19) { beat = 5; end.whiteout(1.4); setTimeout(() => end.card(), 1500) }
   }

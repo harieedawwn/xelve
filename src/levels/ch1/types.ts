@@ -1,4 +1,4 @@
-// Level data shape (levels.md). A level = a room builder id + a straight rail + encounters, pickups, one message, doodles.
+// Level data shape (levels.md). A level = a room builder id + a straight rail + encounters, pickups, doodles.
 export type RoomId = 'corridor' | 'office' | 'stairwell' | 'alley' | 'lobby' | 'road' | 'carpark'
 /** entry (P15): door = out of doors[door]; left/right = from beyond the screen edge; drop = from above; phase = nhieu only */
 export type Entry = 'door' | 'left' | 'right' | 'drop' | 'phase'
@@ -12,7 +12,6 @@ export interface LevelData {
   speed: number                  // walking speed m/s
   encounters: Encounter[]
   pickups: Pickup[]
-  message?: { atS: number; id: number }
   doodles: Doodle[]
   /** what clearing the level unlocks (flags in save.unlocked) */
   unlocks: string[]

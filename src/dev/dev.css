@@ -1,0 +1,6 @@
+.dev-open { position: fixed; z-index: 60; left: calc(var(--safe-l, 0px) + 6px); top: calc(var(--safe-t, 0px) + 6px); min-width: 44px; min-height: 40px; padding: 0 10px; font: 900 12px/1 var(--f); --slab: var(--ink); }
+.dev-box { gap: 6px; }
+.dev-box h2 { font-size: 22px; }
+.dev-box .rows { gap: 6px; }
+.dev-box .lv { display: grid; grid-template-columns: repeat(8, 1fr) 2fr 2fr; gap: 6px; }
+.dev-box .btn, .dev-box .tg { font: 600 13px/1 var(--f); min-height: 40px; min-width: 0; padding: 0 8px; }

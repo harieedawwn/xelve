@@ -361,3 +361,15 @@ Next: P27 (not yet defined) — first finish P26: boss2 bot, Vô tận hooks, L7
 - Playtest → P27–P31. Story removed by user. P25/P26 leftovers moved to P31.
 
 Next: P27
+
+## P27 · Nhà phát triển + bỏ cốt truyện + bỏ quái nhỏ + sửa cầm/chém — DONE
+- 1 Dev mode: src/dev/ (index.ts, unlock.ts, dev.css, dev.test.ts) + one line in main.ts (`await import('./dev')…devBoot()`), replaces `?moKhoa`. Toggle "Nhà phát triển" is injected into Cài đặt by a MutationObserver (settingsPanel untouched); state in localStorage `xelve.dev`. On: unlock all levels/Bản vẽ/materials + Màu 9999, panel (DEV button, top-left): levels 1–8 (both bosses), Vô tận, Xưởng, Bất tử (PlayerHP.prototype patch), Chạy chậm (Time.scale patch), Thắng màn ngay. Works in the APK. docs/REMOVE_DEV.md has the delete steps.
+- 2 Story removed: voice.ts, msg/radio/note/card keys, LevelData.message, wristbands, VE signature text on doodles (arrows stay unsigned), tally marks (board is plain ruled paper), L5 radio line; chapter end = "Hết chương 1" card (+ "Chương 2 · Sắp ra mắt"). story.md = one line. grep for XEL-07 / VE / msg. / tín hiệu in src = none.
+- 3 Bóng vỡ never splits (hp 60, scale 1, speed 1.4); nothing under 0.9 scale (Vô tận boss scale-up kept).
+- 4 Aim is now drift-free: target = anchor + constant gain (FEEL.gain 2.6) × (finger − touch-down point), clamped; no integration. Speed-dependent gain removed. Touch-down snaps the spring if error > 0.15 m.
+- 5 Slash gate: Weapon.slashing needs finger travel ≥ 4% screen height within 120 ms (aim.slashT, held 0.25 s) AND tipSpeed ≥ SLASH_V; sweep skips otherwise. Tests in src/combat/grip.test.ts (200 wild swipes → within 3 cm; tap = 0 damage; flick = damage).
+- Checked: tsc, 178 vitest, build, shots ok at 6 viewports; headless: dev panel on ?menu, ?level=3/5/8 with dev on → 0 console errors; panel screenshot viewed at 640×360.
+- Left: feel of constant gain (2.6) and the 4% slash threshold unverified on a real phone; Boss 1 still gives Thuỷ tinh from its shield (P29 removes it); Xưởng/enemy test scenes bind touch the same way so they inherit the gate.
+- Gotchas: dev unlock-all gets written to the normal save when the game persists; boss2 end card still uses timers only (no voice beat).
+
+Next: P28

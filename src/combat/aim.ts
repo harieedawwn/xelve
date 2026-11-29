@@ -1,29 +1,33 @@
-// Finger → weapon target with a speed-dependent gain (P16). Pure: no three.js, unit-tested.
+// Finger → weapon target: anchor at touch-down + constant gain × finger travel (no drift). Also detects a real slash. Pure, unit-tested.
 import { FEEL } from './feel'
 
-export interface Aim { x: number; y: number; px: number; py: number; speed: number; down: boolean }
-export const newAim = (): Aim => ({ x: 0, y: 0, px: 0, py: 0, speed: 0, down: false })
-
-const smoothstep = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
-/** gain from finger speed (cm/s): slow 1.6 → fast 3.2, smooth */
-export const gainAt = (cmPerS: number) => FEEL.gainSlow + (FEEL.gainFast - FEEL.gainSlow) * smoothstep(FEEL.speedSlow, FEEL.speedFast, cmPerS)
+export interface Aim {
+  x: number; y: number; px: number; py: number; down: boolean
+  ax: number; ay: number; fx0: number; fy0: number // anchor (weapon target) and finger px at the last touch-down
+  t: number; slashT: number                         // clock; seconds of "this is a slash" left
+  hist: number[]                                     // finger history: t, px, py triples (last 120 ms)
+}
+export const newAim = (): Aim => ({ x: 0, y: 0, px: 0, py: 0, down: false, ax: 0, ay: 0, fx0: 0, fy0: 0, t: 0, slashT: 0, hist: [] })
 
 const R = FEEL.range
 const clampX = (v: number) => Math.min(R.x, Math.max(-R.x, v))
 const clampY = (v: number) => Math.min(R.yMax, Math.max(R.yMin, v))
 
-/** fx, fy: finger in NDC; w, h: view in CSS px. Returns the weapon target offset (metres, camera space) in a.x / a.y. */
+/** fx, fy: finger in NDC; w, h: view in CSS px. Target = anchor + gain × (finger − touch-down point), clamped; no integration, so no drift.
+ *  a.slashT > 0 only after the finger travelled ≥ FEEL.slashTravel × screen height within FEEL.slashWindow seconds. */
 export function stepAim(a: Aim, down: boolean, fx: number, fy: number, w: number, h: number, dt: number) {
   const px = fx * w / 2, py = fy * h / 2
-  if (down && !a.down) { // touch-down: start where the finger lands (old absolute map), then motion is amplified
-    a.x = clampX(fx * FEEL.anchor.x); a.y = clampY(fy * FEEL.anchor.y + FEEL.anchor.y0); a.speed = 0
-  } else if (down && dt > 0) {
-    const dcx = (px - a.px) / FEEL.pxPerCm, dcy = (py - a.py) / FEEL.pxPerCm
-    const inst = Math.hypot(dcx, dcy) / dt
-    a.speed += (inst - a.speed) * (1 - Math.exp(-dt / FEEL.speedSmooth))
-    const g = gainAt(Math.max(a.speed, inst)) * FEEL.mPerCm
-    a.x = clampX(a.x + dcx * g); a.y = clampY(a.y + dcy * g)
-  }
+  a.t += dt; a.slashT = Math.max(0, a.slashT - dt)
+  if (down && !a.down) { // touch-down: anchor where the finger lands; grip only, no slash
+    a.ax = clampX(fx * FEEL.anchor.x); a.ay = clampY(fy * FEEL.anchor.y + FEEL.anchor.y0)
+    a.fx0 = px; a.fy0 = py; a.x = a.ax; a.y = a.ay; a.slashT = 0; a.hist.length = 0
+  } else if (down) {
+    const g = FEEL.gain * FEEL.mPerCm / FEEL.pxPerCm
+    a.x = clampX(a.ax + (px - a.fx0) * g); a.y = clampY(a.ay + (py - a.fy0) * g)
+    a.hist.push(a.t, px, py)
+    while (a.hist.length > 3 && a.hist[0] < a.t - FEEL.slashWindow) a.hist.splice(0, 3)
+    for (let i = 0; i < a.hist.length; i += 3) if (Math.hypot(px - a.hist[i + 1], py - a.hist[i + 2]) >= FEEL.slashTravel * h) { a.slashT = FEEL.slashHold; break }
+  } else a.slashT = 0
   a.down = down; a.px = px; a.py = py
   return a
 }

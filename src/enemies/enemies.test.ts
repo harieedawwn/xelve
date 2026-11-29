@@ -15,11 +15,10 @@ const run = (e: any, s: number, strike = () => {}) => { for (let i = 0; i < s * 
 
 describe('enemies', () => {
   it('registry builds all five', () => { for (const id of Object.keys(ENEMIES)) expect(ENEMIES[id](mk(), new THREE.Vector3(0, 0, -5)).alive).toBe(true); expect(Object.keys(ENEMIES).length).toBe(5) })
-  it('vo splits 1 → 2 small → 4 tiny each', () => {
-    const born: Vo[] = []; const v = new Vo(mk(), new THREE.Vector3(0, 0, -3)); v.onSpawn = (k) => { born.push(k as Vo); k.onSpawn = v.onSpawn }
-    v.takeHit(99, at, dir, fx, false); expect(born.length).toBe(2); expect(born[0].hp).toBe(12)
-    born[0].takeHit(99, at, dir, fx, false); expect(born.length).toBe(6); expect(born[2].hp).toBe(4)
-    born[2].takeHit(99, at, dir, fx, false); expect(born.length).toBe(6)
+  it('vo never splits and is at least 0.9 scale', () => {
+    const born: Vo[] = []; const v = new Vo(mk(), new THREE.Vector3(0, 0, -3)); v.onSpawn = (k) => { born.push(k as Vo) }
+    expect(v.root.scale.x).toBeGreaterThanOrEqual(0.9)
+    v.takeHit(999, at, dir, fx, false); expect(born.length).toBe(0)
   })
   it('khien blocks light hits, breaks on charge / blunt / hand', () => {
     const k = new Khien(mk(), new THREE.Vector3(0, 0, -5)); k.state = 'approach'

@@ -81,7 +81,6 @@ export function startBoss1(canvas: HTMLCanvasElement, renderer: Renderer, audio:
     time.slowmo(0.8, 0.25)
     stats.gained = grant(save(), 'nguoigac'); completeLevel(save(), level(5)!); persist()
     if (q.has('level')) setTimeout(() => doorGrid(doorFlood(900), (done) => { location.href = `${location.pathname}?level=6&go=1`; done() }, () => audio.play('pen.scratch')), 7000)
-    setTimeout(() => { audio.play('radio.crackle'); say('radio.l5', 4) }, 1400)
   }
   boss.onEvent = (ev) => {
     if (ev.e === 'dead') return win()

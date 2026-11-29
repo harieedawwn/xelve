@@ -12,5 +12,5 @@ export const L6: LevelData = {
     { atS: 21, object: 'hoard', gives: 'bua', side: -1 }, { atS: 28, object: 'tyre', gives: 'caosu', side: 1 },
     { atS: 38, object: 'page8', gives: 'grid8', side: -1 },
   ],
-  message: { atS: 25, id: 5 }, doodles: [], unlocks: ['l6', 'bua', 'caosu', 'grid8'], forge: 8,
+  doodles: [], unlocks: ['l6', 'bua', 'caosu', 'grid8'], forge: 8,
 }

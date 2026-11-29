@@ -27,7 +27,7 @@ export function touches(p: THREE.Vector3, P: ReturnType<Target['hitParts']>) {
 }
 
 export function sweep(weapon: Weapon, targets: Target[], vfx: FX, bus: Bus) {
-  if (!weapon.touching || weapon.tipSpeed < SLASH_V) return
+  if (!weapon.slashing || weapon.tipSpeed < SLASH_V) return
   const v = weapon.tipSpeed, pr = weapon.profile
   for (const e of targets) {
     if (!e.alive || e.hitCooldown > 0 || e.hittable === false) continue

@@ -1,5 +1,5 @@
 // Đống's body (~12 m): cars stood up as legs, stacked as torso, a crushed car for a head, two arms of two long cars each.
-// A wall of orange VE tally marks sits in the chest behind a roof panel (ripped off in phase 3). Poses are eased transforms only.
+// A plain board sits in the chest behind a roof panel (ripped off in phase 3). Poses are eased transforms only.
 import * as THREE from 'three'
 import { makeCar } from '../levels/car'
 import { tallyWall } from '../levels/tally'

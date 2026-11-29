@@ -85,6 +85,8 @@ export class Weapon {
   viewPx = new THREE.Vector2(800, 400)
   private tmpL = new THREE.Vector3()
   raise = 0
+  /** true only for a real slash: finger travel ≥ 4% screen height in 120 ms (aim.ts); a touch alone never damages */
+  get slashing() { return this.touching && this.aim.slashT > 0 }
   /** Đỡ held: the weapon goes crosswise in front of the face (0..1 eased) */
   guarding = false; guard = 0
   private guardPose = new THREE.Vector3(-0.12, -0.07, -0.42)
@@ -200,7 +202,13 @@ export class Weapon {
     const speedN = clamp(this.tipSpeed / FEEL.extendV, 0, 1)
     const g = globalThis as { innerWidth?: number; innerHeight?: number }
     if (g.innerWidth && g.innerHeight) this.viewPx.set(g.innerWidth, g.innerHeight)
+    const wasTouching = this.aim.down
     stepAim(this.aim, this.touching, this.finger.x, this.finger.y, this.viewPx.x, this.viewPx.y, dt)
+    // touch-down far from where the weapon rests: snap the spring so it never flies in (and never counts as a slash)
+    if (this.touching && !wasTouching) {
+      this.tmpL.set(this.aim.x, this.aim.y, -0.5)
+      if (this.spring.x.distanceTo(this.tmpL) > 0.15) { this.spring.x.copy(this.tmpL); this.spring.v.set(0, 0, 0); this.hasLast = false }
+    }
     if (this.touching) this.target.set(this.aim.x, this.aim.y, -0.5 - speedN * FEEL.extend)
     else this.target.copy(this.rest)
     this.guard += ((this.guarding ? 1 : 0) - this.guard) * (1 - Math.exp(-22 * dt))

@@ -45,15 +45,14 @@ describe('chapter 1 level data', () => {
       }
     }
   })
-  it('message and pickups sit inside the rail and the message text exists', () => {
+  it('pickups sit inside the rail', () => {
     for (const l of CH1) {
-      if (l.message) { expect(l.message.atS).toBeLessThan(l.length); expect(vi[`msg.${l.message.id}` as keyof typeof vi]).toBeTruthy(); expect(vi[`msg.${l.message.id}.time` as keyof typeof vi]).toBeTruthy() }
       for (const p of l.pickups) expect(p.atS).toBeLessThan(l.length)
       expect(vi[l.name as keyof typeof vi]).toBeTruthy()
     }
   })
-  it('messages 1-6 map to L1-L4, L6, L8 in order; L5 and L8 are boss scenes', () => {
-    expect(CH1.map(l => l.message?.id)).toEqual([1, 2, 3, 4, undefined, 5, undefined, 6]); expect(CH1.filter(l => l.boss).map(l => l.boss)).toEqual(['nguoigac', 'dong'])
+  it('L5 and L8 are boss scenes', () => {
+    expect(CH1.filter(l => l.boss).map(l => l.boss)).toEqual(['nguoigac', 'dong'])
   })
   it('rail levels have encounters and pickups name known objects/gives; bosses have none', () => {
     for (const l of CH1) { if (l.boss) { expect(l.encounters).toEqual([]); continue }; expect(l.encounters.length).toBeGreaterThan(0); for (const p of l.pickups) expect(pickupName(p.gives)).toBeTruthy() }

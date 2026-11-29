@@ -8,5 +8,5 @@ export const L3: LevelData = {
     { atS: 29, mode: 'stop', wave: [{ type: 'chay', entry: 'right' }, { type: 'bong', entry: 'door', door: 4 }, { type: 'chay', entry: 'door', door: 3 }] },
   ],
   pickups: [{ atS: 11, object: 'pipe9', gives: 'chi', side: 1 }, { atS: 17, object: 'frame13', gives: 'nhom', side: -1 }],
-  message: { atS: 23, id: 3 }, doodles: [], unlocks: ['l3', 'chi', 'nhom'],
+  doodles: [], unlocks: ['l3', 'chi', 'nhom'],
 }
