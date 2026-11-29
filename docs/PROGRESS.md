@@ -383,3 +383,15 @@ Next: P28
 - Not verified: one playthrough run of L6 stood 105 s at s≈34 (back bong stop) — not reproduced; likely the bot, check on device/with L6 again. L7 bot not rerun. No screenshots taken. Feel of cues/dither unverified on phone.
 
 Next: P29
+
+## P29 · Boss 1: công bằng, dễ đọc, có di chuyển + APK — DONE
+- Shield removed (gacBody, nguoigac, brain; no Thuỷ tinh shards). Phase 2 = faster combos + đập đất (data unchanged).
+- Teaching pause: brain emits `teach` for the 1st instance of each attack per phase (0.3 s before impact), `slow` for the 2nd, nothing after. boss1.ts: 0.05× (max 6 s real), prompt via `Tutorial.say` (new `teach.*` keys), correct buttons flash (`CombatPad.hint`, hard steps). Resumes on a right answer (src/bosses/gacTeach.ts + test), on timeout, or when the blow is 0.06 s away. A Đỡ tapped during the pause counts from the resume (`Defense.refreshTap`). Bots skip prompts.
+- Timing: `GAC.windupX` [1.6, 1.3, 1.0] replaces the old tempo on wind-ups (recover still uses tempo); last `GAC.hold` 250 ms of every wind-up is held still + `hold` event + sound. `DEFENSE.blockWindow` 0.26: a Đỡ tapped ≤260 ms before the impact still blocks (Phản đòn 150 ms unchanged; affects every scene using Defense).
+- Ném: random side (`brain.throwSide`), piece lifted high on that side, 1 m arc, hard-edged `.edge` bar on that screen edge until it lands/breaks, 0.4× slow-mo 0.4 s at launch; the Né that avoids it is the other way.
+- Player strafe: hold ‹ › > 0.22 s = ±3.2 m sideways at 2 m/s (`brain.px`; he stays put in the world, pillar avoidance in world space); tap = Né. He keeps 1.8–3.5 m, rushes from 4.8 m. New prompt `tut.strafe` (once, phase 1).
+- Checked: tsc, 191 vitest (incl. wind-up ×, hold, throw side, strafe, keep-range, tap window, lessons), build, `node scripts/boss1.mjs`: ne won 54 s 0 deaths, parry won 39 s 0 deaths, teach check OK (0.05×, 3 buttons flash, resumes on press); screenshots boss1-teach.png and boss1-throw.png viewed.
+- Left: feel on a real phone (strafe speed 2 m/s, hold 0.22 s, windup ×1.6, teach lead 0.3 s); strafe moves the player sideways, not truly on an arc (boss re-centres via footwork); bots do not strafe; boss-room light bar not seen on a real screen.
+- Gotchas: `tut.say` keeps its prompt until `hide()`; Tutorial rAF race fixed (prompt no longer sticks when hidden in the same frame). The pad's ‹ › now fire Né on pointerdown and strafe after 0.22 s hold.
+
+Next: P30

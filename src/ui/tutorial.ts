@@ -1,5 +1,5 @@
 // One-line prompt slab (skewed ink, bottom-centre) with an icon. One at a time; counters live in save().tutorial.
-import { t } from '../i18n'
+import { t, type Key } from '../i18n'
 import { save, persist } from '../core/save'
 import { el, ICON } from './dom'
 import { TUTORIAL, TUT_KEY, TutId, needed, bump } from './tutorialLogic'
@@ -13,6 +13,7 @@ const TI: Record<TutId, string> = {
   luc: sv('<path d="M5 20h14M7 20V9l5-5 5 5v11"/>'),
   block: sv('<path d="M12 3l7 3v6l-2 4-5 5-5-5-2-4V6z"/><path d="M12 7v10"/>'),
   dodge: sv('<path d="M8 5l-6 7 6 7M16 5l6 7-6 7"/>'),
+  strafe: sv('<path d="M8 5l-6 7 6 7M16 5l6 7-6 7"/><path d="M10 12h4"/>'),
   cover: sv('<path d="M8 5l-6 7 6 7M16 5l6 7-6 7"/>'),
   leap: sv('<path d="M4 15l8-8 8 8"/><path d="M12 7v13"/>'),
   draw: sv('<path d="M4 20l3-1 11-11-2-2L5 17z"/><path d="M14 6l2 2"/>'),
@@ -29,10 +30,15 @@ export class Tutorial {
     if (this.cur === id) return true
     if (this.cur || !needed(save().tutorial, id)) return false
     this.cur = id; this.root.innerHTML = `${TI[id]}<span>${t(TUT_KEY[id])}</span>`
-    requestAnimationFrame(() => this.root.classList.add('show'))
+    requestAnimationFrame(() => { if (this.cur === id) this.root.classList.add('show') })
     clearTimeout(this.timer); this.timer = window.setTimeout(() => { if (this.cur === id) this.hide() }, TUTORIAL.showSecs * 1000)
     ;((window as any).__tut ??= { log: [] as string[] }).log.push(id)
     return true
+  }
+  /** a prompt that stays until hide() (teaching pause): any line, any icon, no counters, no timer */
+  say(id: TutId, key: Key) {
+    this.cur = id; this.root.innerHTML = `${TI[id]}<span>${t(key)}</span>`; clearTimeout(this.timer)
+    requestAnimationFrame(() => { if (this.cur === id) this.root.classList.add('show') })
   }
   /** the player did the thing: count it; the prompt goes away once it was done enough (or at once if `now`) */
   did(id: TutId) {

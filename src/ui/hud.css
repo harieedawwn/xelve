@@ -28,6 +28,16 @@
 .pb span { font: 900 clamp(17px, 3.4vmin, 23px)/1 var(--f); }
 .pb.up { grid-column: 2; grid-row: 1; } .pb.l { grid-column: 1; grid-row: 2; } .pb.blk { grid-column: 2; grid-row: 2; } .pb.r { grid-column: 3; grid-row: 2; }
 .pb.hide { visibility: hidden; opacity: 0; }
+/* teaching pause: the button to press flashes white / ink in hard steps (no glow) */
+.pb.hint::before { animation: hint 520ms steps(1) infinite; }
+@keyframes hint { 0% { background: var(--paper); } 50% { background: var(--ink); } }
+.pb.hint { color: var(--ink); animation: hintc 520ms steps(1) infinite; }
+@keyframes hintc { 0% { color: var(--ink); } 50% { color: var(--paper); } }
+/* Ném: a hard-edged light bar on the screen edge of the side the piece will hit */
+.edge { position: fixed; top: 0; bottom: 0; width: 7vw; background: var(--paper); opacity: 0; pointer-events: none !important; z-index: 4; }
+.edge.l { left: 0; clip-path: polygon(0 0, 100% 0, 40% 100%, 0 100%); } .edge.r { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 60% 100%); }
+.edge.on { animation: edge 240ms steps(1) infinite; }
+@keyframes edge { 0% { opacity: 1; } 50% { opacity: 0.25; } }
 .pb.hitp::before { animation: hitp 220ms var(--ease-in); }
 @keyframes hitp { 0% { background: var(--ve); transform: translateY(3px); } }
 

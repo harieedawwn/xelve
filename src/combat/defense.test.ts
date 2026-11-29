@@ -82,3 +82,12 @@ describe('DuelScript', () => {
     for (const m of Object.values(MOVES).filter(m => m.id !== 'thrustN')) { expect(m.blockable).toBe(true); if (m.pose === 'thrust') expect(m.dodge).toBeNull() }
   })
 })
+
+describe('Đỡ window (P29)', () => {
+  it('a Đỡ tapped and released ≤260 ms before the impact still counts; 150 ms stays Phản đòn', () => {
+    let d = mk(); d.press(1.0); d.release(); expect(d.resolve(normal, 1.25)).toEqual({ answer: 'block', dmg: 0 })
+    d = mk(); d.press(1.0); d.release(); expect(d.resolve(normal, 1.3).answer).toBe('hit')
+    d = mk(); d.press(1.0); d.release(); expect(d.resolve(normal, 1.14).answer).toBe('parry')
+    d = mk(); d.press(1.0); d.release(); d.resolve(normal, 1.2); expect(d.resolve(normal, 1.22).answer).toBe('hit') // one tap, one block
+  })
+})

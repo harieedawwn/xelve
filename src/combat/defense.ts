@@ -3,6 +3,7 @@
 
 export const DEFENSE = {
   perfect: 0.15,        // Đỡ pressed this long (or less) before the impact = Phản đòn
+  blockWindow: 0.26,    // a Đỡ pressed (even just tapped) this long before the impact still counts as Đỡ
   spamLock: 0.35,       // a press this soon after the previous one gets no perfect window (no mashing)
   parryHitstop: 0.16,   // real s
   parryStun: 1.2,       // attacker Choáng (bosses override, e.g. Người gác 1.5)
@@ -32,7 +33,7 @@ export class Defense {
   canBlock = false; canDodge = false
   /** nhẹ weapon: a clean Đỡ still lets 1 chip damage through (Phản đòn is unchanged) */
   light = false
-  private guardAt = -1; private lastPress = -9; private perfectOk = false
+  private guardAt = -1; private tapAt = -1; private lastPress = -9; private perfectOk = false
   private dodgeAt = -9; private side: Side = 1
   counterUntil = -9
 
@@ -41,7 +42,7 @@ export class Defense {
   press(now: number) {
     if (!this.canBlock || this.guarding) return
     this.perfectOk = now - this.lastPress >= DEFENSE.spamLock
-    this.guardAt = now; this.lastPress = now
+    this.guardAt = now; this.tapAt = now; this.lastPress = now
   }
   /** Đỡ button up */
   release() { this.guardAt = -1 }
@@ -60,8 +61,10 @@ export class Defense {
       if (a.dodge !== null && (a.dodge === 0 || a.dodge === this.side)) { if (a.counter !== false) this.counterUntil = now + DEFENSE.counterWindow; return { answer: 'dodge', dmg: 0 } }
       return { answer: 'hit', dmg: a.dmg }
     }
-    if (this.guarding && a.blockable) {
-      if (this.perfectOk && now - this.guardAt <= DEFENSE.perfect) {
+    const tapped = !this.guarding && this.tapAt >= 0 && now - this.tapAt <= DEFENSE.blockWindow
+    if ((this.guarding || tapped) && a.blockable) {
+      const at = this.guarding ? this.guardAt : this.tapAt; this.tapAt = -1
+      if (this.perfectOk && now - at <= DEFENSE.perfect) {
         this.counterUntil = now + DEFENSE.parryStun; this.perfectOk = false
         return { answer: 'parry', dmg: 0 }
       }
@@ -72,5 +75,7 @@ export class Defense {
 
   /** damage multiplier for the player's own hits right now */
   counterMult(now: number) { return now < this.counterUntil ? DEFENSE.counterMult : 1 }
-  reset() { this.guardAt = -1; this.lastPress = -9; this.dodgeAt = -9; this.counterUntil = -9 }
+  /** the teaching pause ended: a Đỡ tapped during it counts from now */
+  refreshTap(now: number) { if (this.tapAt >= 0) this.tapAt = now }
+  reset() { this.guardAt = -1; this.tapAt = -1; this.lastPress = -9; this.dodgeAt = -9; this.counterUntil = -9 }
 }

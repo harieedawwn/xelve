@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { PAL } from '../render/palette'
 import type { FX } from '../render/fx'
+import { GAC } from './gacMoves'
 
 const woodMat = new THREE.MeshLambertMaterial({ color: PAL.paper2, flatShading: true })
 const legMat = new THREE.MeshLambertMaterial({ color: PAL.stone, flatShading: true })
@@ -23,18 +24,20 @@ function drawer(): THREE.Group {
 export class ThrownPiece {
   alive = false; hittable = true; blocked = false; hitCooldown = 0; blood = PAL.stone
   private kinds = [chair(), drawer()]; private o: THREE.Group; private n = 0
-  private from = new THREE.Vector3(); private to = new THREE.Vector3(); private t = 0; private T = 1
+  private from = new THREE.Vector3(); private to = new THREE.Vector3(); private t = 0; private T = 1; private arc = 0.5
   onBreak: () => void = () => {}
   constructor(private scene: THREE.Scene) { this.o = this.kinds[0]; for (const k of this.kinds) { k.visible = false; scene.add(k) } }
   get pos() { return this.o.position }
   /** shown in his hand during the wind-up */
   hold(at: THREE.Vector3) { this.o.visible = true; this.o.position.copy(at) }
   pick() { this.o.visible = false; this.o = this.kinds[this.n++ % this.kinds.length]; this.o.visible = true; this.o.rotation.set(0, 0, 0) }
-  launch(from: THREE.Vector3, to: THREE.Vector3, T: number) { this.from.copy(from); this.to.copy(to); this.t = 0; this.T = T; this.alive = true; this.o.visible = true }
+  /** where he holds the piece: lifted high on the side it will land on (readable from the camera), wherever he stands */
+  liftAt(out: THREE.Vector3, b: { throwSide: number }, root: THREE.Vector3) { return out.set(root.x + b.throwSide * GAC.throw.side, GAC.throw.lift, root.z) }
+  launch(from: THREE.Vector3, to: THREE.Vector3, T: number, arc = 0.5) { this.from.copy(from); this.to.copy(to); this.t = 0; this.T = T; this.arc = arc; this.alive = true; this.o.visible = true }
   update(dt: number) {
     if (!this.alive) return
     this.t += dt; const k = Math.min(1, this.t / this.T)
-    this.o.position.lerpVectors(this.from, this.to, k); this.o.position.y += Math.sin(Math.PI * k) * 0.5
+    this.o.position.lerpVectors(this.from, this.to, k); this.o.position.y += Math.sin(Math.PI * k) * this.arc
     this.o.rotation.x += dt * 7; this.o.rotation.z += dt * 3
   }
   /** reached the player unbroken (or the boss was interrupted) */

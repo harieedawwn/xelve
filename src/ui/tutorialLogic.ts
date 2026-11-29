@@ -7,9 +7,9 @@ export const TUTORIAL = {
   showSecs: 14,  // a prompt that was ignored fades after this long (it returns next time)
 }
 
-export type TutId = 'swipe' | 'fast' | 'head' | 'forge' | 'luc' | 'block' | 'dodge' | 'cover' | 'leap' | 'draw' | 'mirror' | 'try'
+export type TutId = 'swipe' | 'fast' | 'head' | 'forge' | 'luc' | 'block' | 'dodge' | 'strafe' | 'cover' | 'leap' | 'draw' | 'mirror' | 'try'
 export const TUT_KEY: Record<TutId, Key> = {
-  swipe: 'tut.swipe', fast: 'tut.fast', head: 'tut.head', forge: 'tut.forge', luc: 'tut.luc', block: 'tut.block', dodge: 'tut.dodge', cover: 'tut.cover', leap: 'tut.leap',
+  swipe: 'tut.swipe', fast: 'tut.fast', head: 'tut.head', forge: 'tut.forge', luc: 'tut.luc', block: 'tut.block', dodge: 'tut.dodge', strafe: 'tut.strafe', cover: 'tut.cover', leap: 'tut.leap',
   draw: 'tut.draw', mirror: 'tut.mirror', try: 'tut.try',
 }
 export const FORGE_SEQ: TutId[] = ['draw', 'mirror', 'try']

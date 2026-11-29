@@ -1,12 +1,13 @@
 // Người gác v2 brain (combat.md#6). Pure (no three.js): footwork on a polar ring around the player, 1–4 hit combos,
-// first-of-type slow-mo, shield/guard rules, phase changes with a checkpoint. He never stands still waiting for the player.
+// teaching pause / slow-mo on the first two of each attack type, guard rules, phase changes with a checkpoint. He never stands still waiting for the player.
 import { GAC, GMOVES, teachKey, type GMove, type Range } from './gacMoves'
+import type { Side } from '../combat/defense'
 
 export type BState = 'move' | 'attack' | 'recover' | 'stagger' | 'phase' | 'dead'
 export type BEvent =
-  | { e: 'telegraph' | 'switch' | 'strike' | 'slow' | 'impact'; m: GMove }
+  | { e: 'telegraph' | 'switch' | 'hold' | 'strike' | 'teach' | 'slow' | 'impact'; m: GMove }
   | { e: 'phase'; n: number } | { e: 'dead' }
-export type HitAnswer = 'land' | 'shield' | 'guard'
+export type HitAnswer = 'land' | 'guard'
 interface Way { ang: number; r: number; v: number }
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
@@ -21,36 +22,42 @@ export class GacBrain {
   move: GMove = GMOVES.overhead
   /** scene sets it each frame: the player's counter window is open (Né / Phản đòn) */
   counter = false
-  shield = true; baton = true
+  baton = true
+  /** player's sideways offset (hold ‹ ›); he is placed relative to the player, so the world x of him = px + pos.x */
+  px = 0
+  /** Ném: which side the piece lands on (−1 left, 1 right of the player); the Né that avoids it is the other way */
+  throwSide: Side = 1
   /** checkpoint: hp at the start of the current phase */
   phaseHp = GAC.hp
   /** longest time standing still while not attacking / reeling, per phase (P24 log) */
   maxIdle = [0, 0, 0]
   on: (ev: BEvent) => void = () => {}
-  private rand: () => number; private taught = new Set<string>()
+  private rand: () => number; private seen = new Map<string, number>()
   private combo: string[] = []; private ci = 0; private bag: number[] = []
   private plan: Way[] = []; private minT = 0; private idleT = 0
-  private base: GMove = GMOVES.overhead; private slowSent = false; private switched = false; private struck = false
+  private base: GMove = GMOVES.overhead; private slowSent = false; private holdSent = false; private switched = false; private struck = false
   private rushFrom = 0; private reelFor = 0
 
   constructor(seed = 7) { this.rand = rng(seed); this.nextCombo() }
 
   get alive() { return this.state !== 'dead' }
-  get windupK() { return this.state === 'attack' ? Math.min(1, this.t / this.base.windup) : 0 }
+  /** 0..1 raise of the weapon; reaches 1 at (wind-up − hold) and then the pose is held still */
+  get windupK() { return this.state === 'attack' ? Math.min(1, this.t / Math.max(0.05, this.base.windup - GAC.hold)) : 0 }
+  get holding() { return this.state === 'attack' && this.t >= this.base.windup - GAC.hold && this.t < this.base.windup }
   get inWindup() { return this.state === 'attack' && this.t < this.base.windup }
   get toImpact() { return this.state === 'attack' ? this.base.windup + this.base.travel - this.t : Infinity }
   get reeling() { return this.state === 'stagger' || this.state === 'phase' }
   get pos() { return toXZ(this.ang, this.r) }
   static phaseFor(hp: number, max: number) { return GAC.phaseAt.filter(f => hp <= max * f).length }
 
-  /** does a blade hit land? light frontal hits bounce off the glass shield (phase 1) or the guard; heavy ones get through */
+  /** does a blade hit land? light frontal hits bounce off his guard; heavy ones get through */
   hitResult(heavy: boolean): { a: HitAnswer; mult: number } {
     if (!this.alive || this.state === 'phase') return { a: 'guard', mult: 0 }
     if (this.counter) return { a: 'land', mult: GAC.counterMult }
     if (this.state === 'stagger') return { a: 'land', mult: 1 }
     if (this.inWindup && this.move.range === 'melee') return { a: 'land', mult: GAC.windupMult }
     if (heavy) return { a: 'land', mult: GAC.heavyMult }
-    return { a: this.shield ? 'shield' : 'guard', mult: 0 }
+    return { a: 'guard', mult: 0 }
   }
   damage(n: number) {
     if (!this.alive || n <= 0) return
@@ -58,7 +65,7 @@ export class GacBrain {
     if (this.hp <= 0) { this.go('dead'); this.on({ e: 'dead' }); return }
     const want = GacBrain.phaseFor(this.hp, this.maxHp)
     if (want > this.stage) {
-      this.stage = want; this.phaseHp = this.hp; this.shield = false; if (want >= 2) this.baton = false
+      this.stage = want; this.phaseHp = this.hp; if (want >= 2) this.baton = false
       this.go('phase'); this.r = Math.max(this.r, 1.6); this.on({ e: 'phase', n: want + 1 })
     }
   }
@@ -71,12 +78,18 @@ export class GacBrain {
     else if (ans === 'dodge' && m.counter !== false) this.reel(GAC.dodgeStagger)
     else if (ans === 'block' && m.id === 'grab') this.reel(GAC.grabBreak)
   }
+  /** the player strafes by dx (m): he stays where he is in the world, so his relative position shifts */
+  strafe(dx: number) {
+    const nx = clamp(this.px + dx, -GAC.strafe.max, GAC.strafe.max), d = nx - this.px; if (!d) return
+    this.px = nx; const p = this.pos, x = p.x - d, z = p.z
+    this.r = Math.max(0.5, Math.hypot(x, z)); this.ang = Math.atan2(x, -z)
+  }
   /** the thrown piece is in the air (a Target the blade can break) */
   get flying() { return this.state === 'attack' && this.move.id === 'nem' && this.struck }
   /** the scene broke the piece in mid-air: no impact */
   throwBroken() { if (this.state === 'attack' && this.move.id === 'nem' && this.struck) this.reel(GAC.brokenThrow) }
   /** player died: restart the current phase, not the fight */
-  checkpoint() { this.hp = this.phaseHp; this.r = 3.6; this.ang = 0; this.nextCombo(); this.go('move') }
+  checkpoint() { this.hp = this.phaseHp; this.r = 3.6; this.ang = 0; this.px = 0; this.nextCombo(); this.go('move') }
 
   update(dt: number) {
     if (!this.alive) return
@@ -137,29 +150,36 @@ export class GacBrain {
   /** set the position, sliding around the pillars */
   private place(x: number, z: number, dx: number, dz: number) {
     for (const [pa, pr] of GAC.pillars) {
-      const p = toXZ(pa, pr), ox = x - p.x, oz = z - p.z, d = Math.hypot(ox, oz)
+      const p = toXZ(pa, pr); p.x -= this.px; const ox = x - p.x, oz = z - p.z, d = Math.hypot(ox, oz)
       if (d < GAC.pillarR) {
         const nx = d > 1e-4 ? ox / d : 1, nz = d > 1e-4 ? oz / d : 0
         const side = nx * dz - nz * dx >= 0 ? 1 : -1 // slide the way the motion leans
         x = p.x + nx * GAC.pillarR + -nz * side * 0.04; z = p.z + nz * GAC.pillarR + nx * side * 0.04
       }
     }
+    x = clamp(x, -GAC.wallX - this.px, GAC.wallX - this.px)
     this.r = clamp(Math.hypot(x, z), GAC.ringMin, GAC.ringMax); this.ang = clamp(Math.atan2(x, -z), -GAC.angMax, GAC.angMax)
   }
   private startMove() {
-    const m = GMOVES[this.combo[this.ci]], tempo = GAC.phases[this.stage].tempo
-    this.base = this.move = tempo === 1 ? m : { ...m, windup: m.windup * tempo, recover: m.recover * tempo }
-    this.slowSent = this.switched = this.struck = false
+    const m = GMOVES[this.combo[this.ci]], tempo = GAC.phases[this.stage].tempo, wx = GAC.windupX[this.stage]
+    this.base = this.move = { ...m, windup: m.windup * wx, recover: m.recover * tempo }
+    if (m.id === 'nem') { this.throwSide = this.rand() < 0.5 ? -1 : 1; this.base = this.move = { ...this.base, dodge: (-this.throwSide) as Side } }
+    this.slowSent = this.switched = this.struck = this.holdSent = false
     this.go('attack'); this.on({ e: 'telegraph', m: this.move })
   }
   private attack(dt: number) {
     const b = this.base, f = b.feint
-    if (f && !this.switched && this.t >= f.at * GAC.phases[this.stage].tempo) { this.switched = true; this.move = { ...GMOVES[f.to], windup: b.windup, recover: b.recover }; this.on({ e: 'switch', m: this.move }) }
+    if (f && !this.switched && this.t >= f.at * GAC.windupX[this.stage]) { this.switched = true; this.move = { ...GMOVES[f.to], windup: b.windup, recover: b.recover }; this.on({ e: 'switch', m: this.move }) }
+    if (!this.holdSent && this.t >= b.windup - GAC.hold) { this.holdSent = true; this.on({ e: 'hold', m: this.move }) }
     if (this.t < b.windup) { if (b.range === 'melee') this.step(dt, GAC.ranges.melee * 0.9, GAC.speed.step) }
     else if (!this.struck) { this.struck = true; this.rushFrom = this.r; this.on({ e: 'strike', m: this.move }) }
     if (this.struck && b.id === 'lao') this.r = this.rushFrom + (GAC.rushTo - this.rushFrom) * Math.min(1, (this.t - b.windup) / b.travel)
     const key = teachKey(this.stage, b.id)
-    if (!this.slowSent && this.toImpact <= 0.3) { this.slowSent = true; if (!this.taught.has(key)) { this.taught.add(key); this.on({ e: 'slow', m: this.move }) } }
+    const n = this.seen.get(key) ?? 0
+    if (!this.slowSent && this.toImpact <= (n === 0 ? GAC.teachLead : 0.3)) {
+      this.slowSent = true; this.seen.set(key, n + 1)
+      if (n === 0) this.on({ e: 'teach', m: this.move }); else if (n === 1) this.on({ e: 'slow', m: this.move })
+    }
     if (this.t >= b.windup + b.travel) { this.go('recover'); this.on({ e: 'impact', m: this.move }) }
   }
   private next(gap: number) {

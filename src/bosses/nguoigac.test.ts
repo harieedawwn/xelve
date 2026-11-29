@@ -41,23 +41,57 @@ describe('Người gác v2', () => {
     expect(has(0, 'dat')).toBe(false); expect(has(1, 'dat')).toBe(true)
     expect(has(1, 'grab')).toBe(false); expect(has(2, 'grab')).toBe(true)
   })
-  it('phase 1: light frontal hits bounce off the shield, heavy ones and wind-up hits get through', () => {
+  it('light frontal hits bounce off his guard (no shield), heavy ones and openings get through', () => {
     const b = new GacBrain(); b.state = 'move'
-    expect(b.hitResult(false).a).toBe('shield'); expect(b.hitResult(true).mult).toBeGreaterThan(0)
+    expect(b.hitResult(false)).toEqual({ a: 'guard', mult: 0 }); expect(b.hitResult(true).mult).toBeGreaterThan(0)
     b.counter = true; expect(b.hitResult(false).a).toBe('land')
   })
-  it('phase change: shield shatters (phase 2), baton dropped (phase 3); checkpoint restores the phase hp', () => {
+  it('phase change: phase 2 keeps the baton, phase 3 drops it; checkpoint restores the phase hp', () => {
     const b = new GacBrain(); const seen: number[] = []
     b.on = (e) => { if (e.e === 'phase') seen.push(e.n) }
-    b.damage(GAC.hp * 0.35); expect(seen).toEqual([2]); expect(b.shield).toBe(false); expect(b.baton).toBe(true)
+    b.damage(GAC.hp * 0.35); expect(seen).toEqual([2]); expect(b.baton).toBe(true)
     const at = b.hp; b.damage(50); b.checkpoint(); expect(b.hp).toBe(at)
     b.damage(GAC.hp * 0.4); expect(seen).toEqual([2, 3]); expect(b.baton).toBe(false)
   })
-  it('slow-mo only on the first instance of each attack type per phase', () => {
-    const b = new GacBrain(3); const slow: string[] = [], seen = new Set<string>()
-    b.on = (e) => { if (e.e === 'slow') slow.push(e.m.id); if (e.e === 'telegraph') seen.add(e.m.id) }
-    for (let i = 0; i < 60 * 90; i++) b.update(1 / 60)
-    expect(new Set(slow).size).toBe(slow.length); expect(slow.length).toBeGreaterThanOrEqual(seen.size - 1)
+  it('per phase: 1st of an attack type = teaching pause, 2nd = slow-mo, then nothing', () => {
+    const b = new GacBrain(3); const teach: string[] = [], slow: string[] = []
+    b.on = (e) => { if (e.e === 'teach') teach.push(e.m.id === 'feint' ? 'overhead' : e.m.id); if (e.e === 'slow') slow.push(e.m.id === 'feint' ? 'overhead' : e.m.id) }
+    for (let i = 0; i < 60 * 240; i++) b.update(1 / 60)
+    expect(teach.length).toBeGreaterThan(3); expect(new Set(teach).size).toBe(teach.length)
+    expect(new Set(slow).size).toBe(slow.length)
+  })
+  it('readable timing: wind-ups ×1.6 / ×1.3 / ×1.0, weapon held still for the last 250 ms with a hold event', () => {
+    for (const stage of [0, 1, 2]) {
+      const b = new GacBrain(5); b.stage = stage; const log: { e: string; t: number }[] = []; let t0 = 0, now = 0
+      b.on = (ev) => { if (ev.e === 'telegraph') { t0 = now; log.length = 0 } if (ev.e === 'hold' || ev.e === 'strike') log.push({ e: ev.e, t: now - t0 }) }
+      for (; now < 40 && log.length < 2; now += 1 / 120) b.update(1 / 120)
+      const m = GMOVES[b.move.id] ?? GMOVES.overhead
+      expect(log.map(l => l.e)).toEqual(['hold', 'strike'])
+      expect(log[1].t - log[0].t).toBeCloseTo(GAC.hold, 1)
+      expect(log[1].t).toBeCloseTo(m.windup * GAC.windupX[stage], 1)
+    }
+  })
+  it('Ném: the side is announced and the Né that avoids it is the other way', () => {
+    const sides = new Set<number>()
+    for (let seed = 1; seed < 40; seed++) {
+      const b = new GacBrain(seed); b.stage = 0; let dodge: number | null | undefined, side = 0
+      b.on = (ev) => { if (ev.e === 'telegraph' && ev.m.id === 'nem') { dodge = ev.m.dodge; side = b.throwSide } }
+      for (let i = 0; i < 60 * 60 && dodge === undefined; i++) b.update(1 / 60)
+      if (dodge !== undefined) { expect(dodge).toBe(-side); sides.add(side) }
+    }
+    expect(sides.size).toBe(2)
+  })
+  it('player strafe: he stays where he is in the world, px is clamped', () => {
+    const b = new GacBrain(); b.ang = 0.2; b.r = 3
+    const w0 = { x: b.pos.x + b.px, z: b.pos.z }; b.strafe(1)
+    expect(b.pos.x + b.px).toBeCloseTo(w0.x, 5); expect(b.pos.z).toBeCloseTo(w0.z, 5)
+    for (let i = 0; i < 20; i++) b.strafe(1); expect(b.px).toBe(GAC.strafe.max)
+  })
+  it('keeps 1.8–3.5 m except for a rush start and a stagger lurch', () => {
+    const b = new GacBrain(9); let bad = 0
+    b.on = (ev) => { if (ev.e === 'telegraph' && ev.m.id !== 'lao' && (b.r < GAC.ringMin - 0.01 || b.r > GAC.keepMax + 0.01)) bad++ }
+    for (let i = 0; i < 60 * 240; i++) { b.update(1 / 60); if (b.state === 'stagger') b.reel(0) }
+    expect(bad).toBe(0)
   })
   it('never idle > 1.2 s in phases 1–2 (footwork between combos)', () => {
     for (const seed of [1, 7, 42]) { const r = simulate('ne', seed); expect(r.maxIdle[0]).toBeLessThan(1.2); expect(r.maxIdle[1]).toBeLessThan(1.2) }

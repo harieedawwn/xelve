@@ -323,7 +323,7 @@ Done when: [ ] every level runs from the new data (dev panel, start→exit, no c
 Model: Sonnet 5.5 · medium
 Deploy: yes · Screenshots: ≤3
 
-## P29 · Boss 1: công bằng, dễ đọc, có di chuyển + APK [TODO]
+## P29 · Boss 1: công bằng, dễ đọc, có di chuyển + APK [DONE]
 Feedback: shield ugly; can't tell where throws go; attacks too fast to block; boss moves, player doesn't; can't read the tutorial while fighting.
 Read: docs/spec/combat.md#6, src/bosses/gac*, src/scenes/boss1.ts, src/ui/combatPad.ts
 Do:
