@@ -26,10 +26,13 @@ import { startBoss1 } from './scenes/boss1'
 import { startBoss2 } from './scenes/boss2'
 import { Forge } from './forge/forge'
 import { BLUEPRINTS } from './weapon/blueprints/registry'
+import { unlockAll } from './story/progress'
+import { MATERIALS } from './weapon/materials/registry'
 
 async function boot() {
   reveal()
   await loadSave()
+  if (location.search.includes('moKhoa') && !(window as any).Capacitor?.isNativePlatform?.()) unlockAll(save(), CH1, Object.keys(BLUEPRINTS), Object.keys(MATERIALS))
   const canvas = document.getElementById('c') as HTMLCanvasElement
   const renderer = new Renderer(canvas)
   if (location.search.includes('fx')) { renderer.resize('tb'); startFxTest(renderer); return }

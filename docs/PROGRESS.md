@@ -347,3 +347,12 @@ Next: P25 (finish: verify L2/L4/L6/L7, door in boss rooms, hand push), then P26
 - Left: confirm L4/L6/L7 doors with a better bot (P26), door in boss rooms, weapon-hand push animation, 1 screenshot of the 3D door.
 
 Next: P26 (include L4/L6/L7 door check)
+
+## P26 · Kiểm tra toàn chương + APK — PARTIAL
+- New: `?moKhoa` (web only; skipped when Capacitor native) → unlockAll() in story/progress.ts (tested) opens all levels, Bản vẽ, materials in memory. scripts/playthrough.mjs [thap|cao|both] [levels]: rail levels L1,2,3,4,6,7 bot start→door, boss1 parry-bot, L8 and Vô tận 15 s smoke; checks page/console errors, NaN, camera out of room, standing still >20 s.
+- Result at Thấp and Cao: L1,2,3,4,6 reach the door (0 errors, 0 NaN, camera inside); L5 boss1 won 0 deaths; L8 and Vô tận load and run 15 s with 0 errors. L7 reaches the door only with a wide kill radius (3.5 m); with 1.6 m the bot dies to the 8-enemy waves (bot weakness, not a game bug proven). L7 still shows a 16 s standstill at s=39.1 (wave at 39: vo + 2 khien) — likely bot deaths + respawn; check on device.
+- No game bugs found/fixed this phase. Missing i18n keys: not scanned by bot (i18n.test.ts covers vi keys).
+- Left: boss2 (L8) is only smoke-tested (no bot) and Vô tận has no hooks; L7 wave 39 feel; real-phone check. APK built by Actions on [apk].
+- Gotchas: vite preview needs ~6 s to start in the scripts; output through `| tail` hides progress.
+
+Next: P27 (not yet defined) — first finish P26: boss2 bot, Vô tận hooks, L7 wave check

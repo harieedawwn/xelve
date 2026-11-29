@@ -12,3 +12,11 @@ export function completeLevel(s: SaveData, lv: LevelData) {
 export function pickupName(gives: string) {
   return t((MATERIAL_GIVE[gives] ? `mat.${gives}` : `drop.${gives}`) as Key)
 }
+
+/** web-preview test flag ?moKhoa: open every level, Bản vẽ and material in memory only (never persisted, never in the APK) */
+export function unlockAll(s: SaveData, levels: LevelData[], blueprints: string[], materials: string[]) {
+  for (const lv of levels) completeLevel(s, lv)
+  for (const b of blueprints) if (!s.unlocked.includes(b)) s.unlocked.push(b)
+  for (const m of materials) s.materials[m] = Math.max(s.materials[m] ?? 0, 30)
+  s.progress.level = levels.length
+}

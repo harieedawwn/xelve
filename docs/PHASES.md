@@ -287,7 +287,7 @@ Done when: [ ] all 8 level ends use a door (headless run through every level end
 Model: Sonnet 5.5 · medium — spec is precise
 Deploy: yes · Screenshots: ≤3
 
-## P26 · Kiểm tra toàn chương + APK [TODO]
+## P26 · Kiểm tra toàn chương + APK [PARTIAL]
 Read: docs/PROGRESS.md (Round 3 entries), docs/INBOX.md
 Do:
 - Headless bot playthrough L1→L8 + Vô tận at Thấp and Cao using test hooks (auto-aim swipes, auto-Đỡ/Né), logging errors, stuck states (no progress 10 s), camera inside geometry, NaN positions, missing i18n keys. Fix everything found.
