@@ -4,6 +4,7 @@ import { Spring3, springFrom, noise1, clamp, lerp, smooth } from './springs'
 import { Rail } from './rail'
 import { ShotTrack, ShotKey, halfLifeToSpring } from './shots'
 import { Move, Out, makeOut, resetOut, wake } from './moves'
+import { capTurn, THREAT } from './threat'
 import { EYE, FOV, FIGHT_FOV, FIGHT_PITCH } from './consts'
 
 export { EYE, FOV }
@@ -27,7 +28,7 @@ export class CameraRig {
   trauma = 0
   /** fight framing (P15): FOV → FIGHT_FOV and the head pitched down FIGHT_PITCH, both sprung */
   fight = false; private fightS = springFrom(2.2, 1)
-  private lookK: number; private lookC: number; private fastT = 0
+  private lastLook = new THREE.Vector3(); private lookK: number; private lookC: number; private fastT = 0
   reduceMotion = false
   lowHp = 0                              // 0..1 → slow fov pulse
   eyelid = 0
@@ -170,7 +171,12 @@ export class CameraRig {
     }
     if (o.look && o.lookW > 0) this.tgt.lerp(o.look, o.lookW)
     if (this.fastT > 0 && (this.fastT -= dt) <= 0) { this.look.k = this.lookK; this.look.c = this.lookC }
-    if (cut) { this.look.x.copy(this.tgt); this.look.v.set(0, 0, 0) } else this.look.step(this.tgt, dt)
+    if (cut) { this.look.x.copy(this.tgt); this.look.v.set(0, 0, 0) } else {
+      this.look.step(this.tgt, dt)
+      // fights: the head never swings faster than 140°/s (spring gives the ease in/out, this clips the peak)
+      if (this.fight && dt > 0) { capTurn(this.cam.position, this.lastLook, this.look.x, THREAT.maxTurn * dt, this.look.x) }
+    }
+    this.lastLook.copy(this.look.x)
 
     // fov: ±14° limit from base except leap; low-HP pulse −1°
     const fb = this.fightS.step(this.fight ? 1 : 0, dt)

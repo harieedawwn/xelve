@@ -11,6 +11,9 @@ export const THREAT = {
   maxDown: -40 * Math.PI / 180,
   fastMs: 90,         // look half-life when the target switches to a closer threat
   holdS: 0.45,        // how long the fast half-life stays on
+  holdMin: 0.6,       // a target is kept at least this long (s) unless a new enemy winds up / lunges within urgentR
+  urgentR: 1.5,
+  maxTurn: 140 * Math.PI / 180, // look angular speed cap, rad/s (fights)
   keep: 1.25,         // hysteresis: a new target must beat the current one by this factor
 }
 
@@ -26,9 +29,13 @@ export function threatScore(t: ThreatIn, eye: THREE.Vector3) {
 }
 
 /** index of the target to look at; cur = current target (kept unless beaten by THREAT.keep) */
-export function pickThreat(list: ThreatIn[], eye: THREE.Vector3, cur = -1) {
+export function pickThreat(list: ThreatIn[], eye: THREE.Vector3, cur = -1, heldFor = Infinity) {
   let best = -1, bs = 0
   list.forEach((t, i) => { const s = threatScore(t, eye); if (s > bs) { bs = s; best = i } })
+  if (cur >= 0 && cur < list.length && best !== cur && heldFor < THREAT.holdMin) {
+    const b = list[best], urgent = b.attacking && Math.hypot(b.pos.x - eye.x, b.pos.z - eye.z) < THREAT.urgentR
+    if (!urgent) return cur
+  }
   if (cur >= 0 && cur < list.length && best !== cur && threatScore(list[cur], eye) * THREAT.keep >= bs) return cur
   return best
 }
@@ -38,4 +45,17 @@ export function clampPitch(eye: THREE.Vector3, p: THREE.Vector3) {
   const h = Math.hypot(p.x - eye.x, p.z - eye.z), min = eye.y + Math.tan(THREAT.maxDown) * Math.max(h, 0.05)
   if (p.y < min) p.y = min
   return p
+}
+
+/** limit how far the look direction (from eye) may turn this frame: returns the capped look point (writes into `out`) */
+export function capTurn(eye: THREE.Vector3, prev: THREE.Vector3, next: THREE.Vector3, maxRad: number, out: THREE.Vector3) {
+  const a = new THREE.Vector3().subVectors(prev, eye), b = new THREE.Vector3().subVectors(next, eye)
+  const la = a.length(), lb = b.length()
+  if (la < 1e-4 || lb < 1e-4) return out.copy(next)
+  a.divideScalar(la); b.divideScalar(lb)
+  const ang = Math.acos(Math.min(1, Math.max(-1, a.dot(b))))
+  if (ang <= maxRad) return out.copy(next)
+  const u = maxRad / ang // slerp fraction along the short arc
+  const d = new THREE.Vector3().copy(a).multiplyScalar(Math.sin((1 - u) * ang) / Math.sin(ang)).addScaledVector(b, Math.sin(u * ang) / Math.sin(ang))
+  return out.copy(eye).addScaledVector(d, lb)
 }

@@ -7,6 +7,7 @@ import { voxelGeometry } from '../weapon/mesh'
 import { BLUEPRINTS } from '../weapon/blueprints/registry'
 import { khoiSize } from '../weapon/blueprints/khoi'
 import { designProfile } from '../weapon/runtime'
+import { canPaint, sanitize, materialUnlocked } from '../weapon/economy'
 
 const T = { mat: 'tho' }
 function rng(seed: number) { return () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) }
@@ -116,5 +117,28 @@ describe('mesh from ugly drawings', () => {
       const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx
       expect(cx * n.getX(t) + cy * n.getY(t) + cz * n.getZ(t)).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('Xưởng economy gate (P22)', () => {
+  const owned = { mau: 3, stock: { chi: 1 } }
+  const gate = (d: WeaponDesign) => (_x: number, _y: number, old: any, c: any) => !c || canPaint(owned, d, c.mat, old ? old.mat : null)
+  it('placing stops when Màu runs out; erasing refunds', () => {
+    const d = makeDesign('khoi', 5), p = d.parts.khoi, g = gate(d)
+    for (let x = 0; x < 5; x++) paint(p, x, 4, { mat: 'tho' }, false, g)
+    expect(countCells(d)).toBe(3)
+    paint(p, 0, 4, null, false, g)
+    expect(paint(p, 4, 3, { mat: 'tho' }, false, g)).toBe(true)
+  })
+  it('special material needs stock; mirror stops per cell', () => {
+    const d = makeDesign('khoi', 5), p = d.parts.khoi, g = gate(d)
+    paint(p, 1, 4, { mat: 'chi' }, true, g)
+    expect(countCells(d)).toBe(1) // 1 chì only, the mirrored cell is refused
+  })
+  it('locked materials fall back to Voxel thô on load', () => {
+    const d = makeDesign('khoi', 3); setCell(d.parts.khoi, 1, 2, { mat: 'magie' }); setCell(d.parts.khoi, 0, 2, { mat: 'chi' })
+    sanitize(d, { chi: 0 }, id => id !== 'ghost')
+    expect(getCell(d.parts.khoi, 1, 2)!.mat).toBe('tho'); expect(getCell(d.parts.khoi, 0, 2)!.mat).toBe('chi')
+    expect(materialUnlocked({}, 'tho')).toBe(true); expect(materialUnlocked({}, 'chi')).toBe(false)
   })
 })

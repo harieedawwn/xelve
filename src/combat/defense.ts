@@ -25,11 +25,13 @@ export type Answer = 'parry' | 'block' | 'dodge' | 'hit'
 export interface Result { answer: Answer; dmg: number }
 
 export type WeaponClass = 'nhe' | 'vua' | 'nang' | undefined
-/** Đỡ only with nặng weapons, and vừa in duels (combat.md#1). */
-export const canBlockWith = (cls: WeaponClass, duel: boolean) => cls === 'nang' || (duel && cls === 'vua')
+/** Đỡ with nặng weapons everywhere; in duels and boss fights every weapon can (a light one takes 1 chip damage, see Defense.light). */
+export const canBlockWith = (cls: WeaponClass, duel: boolean) => cls === 'nang' || duel
 
 export class Defense {
   canBlock = false; canDodge = false
+  /** nhẹ weapon: a clean Đỡ still lets 1 chip damage through (Phản đòn is unchanged) */
+  light = false
   private guardAt = -1; private lastPress = -9; private perfectOk = false
   private dodgeAt = -9; private side: Side = 1
   counterUntil = -9
@@ -63,7 +65,7 @@ export class Defense {
         this.counterUntil = now + DEFENSE.parryStun; this.perfectOk = false
         return { answer: 'parry', dmg: 0 }
       }
-      return { answer: 'block', dmg: Math.max(0, a.dmg - DEFENSE.blockSoak) }
+      return { answer: 'block', dmg: Math.max(this.light ? 1 : 0, a.dmg - DEFENSE.blockSoak) }
     }
     return { answer: 'hit', dmg: a.dmg }
   }

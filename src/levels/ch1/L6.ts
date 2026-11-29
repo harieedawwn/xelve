@@ -4,9 +4,9 @@ export const L6: LevelData = {
   id: 6, name: 'level.6', room: 'road', length: 48, speed: 2.6,
   encounters: [
     { atS: 8, mode: 'stop', wave: [{ type: 'khien', entry: 'door', door: 0 }, { type: 'bong', entry: 'right' }] },
-    { atS: 17, mode: 'stop', wave: [{ type: 'khien', entry: 'door', door: 2 }, { type: 'khien', entry: 'right' }, { type: 'chay', entry: 'left' }] },
+    { atS: 17, mode: 'stop', wave: [{ type: 'khien', entry: 'door', door: 2 }, { type: 'khien', entry: 'right' }, { type: 'chay', entry: 'door', door: 3 }] },
     { atS: 32, mode: 'stop', wave: [{ type: 'khien', entry: 'door', door: 4 }, { type: 'vo', entry: 'right' }, { type: 'nhieu', entry: 'phase' }] },
-    { atS: 41, mode: 'stop', wave: [{ type: 'khien', entry: 'left' }, { type: 'vo', entry: 'right' }] },
+    { atS: 41, mode: 'stop', wave: [{ type: 'khien', entry: 'left' }, { type: 'vo', entry: 'door', door: 5 }] },
   ],
   pickups: [
     { atS: 21, object: 'hoard', gives: 'bua', side: -1 }, { atS: 28, object: 'tyre', gives: 'caosu', side: 1 },

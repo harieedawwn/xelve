@@ -38,7 +38,7 @@ export function startDuelTest(canvas: HTMLCanvasElement, renderer: Renderer, aud
   })
   document.getElementById('ui')!.append(pad.root, pad.luc)
   const context = () => {
-    def.canBlock = canBlockWith(weapon.profile.cls, true); def.canDodge = true
+    def.canBlock = canBlockWith(weapon.profile.cls, true); def.canDodge = true; def.light = weapon.profile.cls === 'nhe'
     if (!def.canBlock) { def.release(); weapon.guarding = false }
     pad.set({ block: def.canBlock, dodge: true, leap: false, luc: weapon.profile.charged })
   }

@@ -302,3 +302,17 @@ Next: P22
 - Playtest after P21 → P22–P26 written (PHASES.md "Round 3"): bug fixes, swing rotation + pace, Boss 1 redesign, exit door + white/grid transition, full-chapter bot QA + APK.
 
 Next: P22
+
+## P22 · Sửa lỗi nhanh — DONE
+- 1 Black spike: Fx.smearPush now rejects non-finite/degenerate samples and starts a new strip after a >50 ms gap (old code bridged two swipes with a long quad); unused strip vertices are no longer zero-filled (they sat at the world origin = the "centre to floor" spike); strip hidden under 2 samples. Cause not reproduced headless — confirm on device.
+- 2 Đỡ: canBlockWith(cls, duel=true) is true for every weapon; Defense.light (nhẹ) leaves 1 chip damage on Đỡ, Phản đòn unchanged. Đỡ button is now a shield SVG (combatPad). Tutorial slab moved right (hud.css) so it never covers the pad.
+- 3 Materials: Xưởng swatches show lock for never-owned materials (unlocked = key present in save.materials; Voxel thô always); small number = Màu left on Voxel thô / stock left on others; ops.paint/fill take a Gate (economy.canPaint), mirror stops per cell; erase refunds. savedDesign() sanitizes locked/missing materials to Voxel thô. Chapter now earns Màu from blood motes (+1 per mote, persisted at pickups/level end). MAU_FLOOR=12 so a first Khối can always be drawn.
+- 4 All stat bars/numbers removed from Xưởng (analyze() kept). 7 Forge redraw is on demand (mark() → one rAF); preview.ts has its own spin loop (untouched).
+- 5 Camera: pickThreat holds a target ≥0.6 s unless a new enemy winds up/lunges within 1.5 m; rig caps look turn at 140°/s in fights (capTurn, tested).
+- 6 Max 1 side entry per wave (L2, L3, L6, L7 data changed to doors); test enforces it and ≥3 s between side-entry waves.
+- 8 Rail test (levels.test.ts): rooms lengthened (office 49, stairwell 53, road/carpark 57, alley 53) so the rail ends ≥0.8 m inside the end wall.
+- Checked: tsc, 165 vitest, build, shots ok at 6 viewports; viewed Xưởng and Boss 1 with a light weapon (shield visible).
+- Left: spike fix and 140°/s feel unverified on a real phone; Xưởng preview sheet still hidden at 640×360 (pre-existing); Màu earn rate unbalanced for 8×8 grid.
+- Gotchas: material "unlocked" depends on the key existing in save.materials — never delete keys at 0.
+
+Next: P23

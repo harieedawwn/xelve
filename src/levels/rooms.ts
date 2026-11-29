@@ -8,11 +8,11 @@ import { addVehicleRoom } from './rooms2'
 export interface Room { doors: THREE.Vector3[]; halfW: number; height: number; zEnd: number; objects: Record<string, THREE.Vector3>; statics: THREE.Mesh[]; tick(t: number): void }
 interface Theme { halfW: number; height: number; length: number; wall: number; floor: number; fog: [number, number]; doors: [number, number][] }
 const THEMES: Partial<Record<RoomId, Theme>> = {
-  office: { halfW: 3.2, height: 3, length: 40, wall: 232, floor: 196, fog: [12, 32], doors: [[-1, -8], [1, -12], [-1, -17], [1, -22], [-1, -27], [1, -31]] },
-  stairwell: { halfW: 1.9, height: 3.4, length: 44, wall: 214, floor: 170, fog: [9, 24], doors: [[-1, -6], [1, -10], [-1, -16], [1, -22], [-1, -28], [1, -34]] },
-  road: { halfW: 4.6, height: 9, length: 46, wall: 222, floor: 150, fog: [12, 34], doors: [[-1, -8], [1, -13], [-1, -19], [1, -25], [-1, -31], [1, -37]] },
-  carpark: { halfW: 5, height: 3.4, length: 46, wall: 210, floor: 160, fog: [11, 30], doors: [[-1, -8], [1, -13], [-1, -19], [1, -25], [-1, -31], [1, -37]] },
-  alley: { halfW: 2.6, height: 6, length: 44, wall: 204, floor: 164, fog: [10, 30], doors: [[-1, -7], [1, -12], [-1, -18], [1, -23], [-1, -29], [1, -35]] },
+  office: { halfW: 3.2, height: 3, length: 49, wall: 232, floor: 196, fog: [12, 32], doors: [[-1, -8], [1, -12], [-1, -17], [1, -22], [-1, -27], [1, -31]] },
+  stairwell: { halfW: 1.9, height: 3.4, length: 53, wall: 214, floor: 170, fog: [9, 24], doors: [[-1, -6], [1, -10], [-1, -16], [1, -22], [-1, -28], [1, -34]] },
+  road: { halfW: 4.6, height: 9, length: 57, wall: 222, floor: 150, fog: [12, 34], doors: [[-1, -8], [1, -13], [-1, -19], [1, -25], [-1, -31], [1, -37]] },
+  carpark: { halfW: 5, height: 3.4, length: 57, wall: 210, floor: 160, fog: [11, 30], doors: [[-1, -8], [1, -13], [-1, -19], [1, -25], [-1, -31], [1, -37]] },
+  alley: { halfW: 2.6, height: 6, length: 53, wall: 204, floor: 164, fog: [10, 30], doors: [[-1, -7], [1, -12], [-1, -18], [1, -23], [-1, -29], [1, -35]] },
 }
 const staticTex = (seed: number) => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 24; const g = cv.getContext('2d')!
@@ -41,6 +41,9 @@ const sketchbookTex = () => paperTex(36, 36, (g) => { // 3×3 grid, orange middl
   g.fillStyle = '#E8590C'; g.fillRect(15, 13, 7, 7); g.fillStyle = '#16161A'; g.fillRect(8, 31, 20, 1); g.fillRect(8, 33, 12, 1)
 })
 const stickerTex = () => paperTex(16, 16, (g) => { g.fillStyle = '#E8590C'; g.fillRect(3, 3, 10, 10); g.fillStyle = '#16161A'; g.fillRect(6, 6, 2, 2); g.fillRect(9, 6, 2, 2); g.fillRect(6, 10, 5, 1) })
+
+/** walkable limits of a room (P22 rail test): end wall z and half width */
+export const roomBounds = (id: RoomId) => { const T = THEMES[id]; return T ? { zEnd: 4 - T.length, halfW: T.halfW } : null }
 
 export function buildRoom(scene: THREE.Scene, id: RoomId): Room {
   const T = THEMES[id]!, { halfW, height, length } = T, zEnd = -length + 4, midZ = (4 + zEnd) / 2, len = 4 - zEnd

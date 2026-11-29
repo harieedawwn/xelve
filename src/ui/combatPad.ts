@@ -6,6 +6,7 @@ import { el } from './dom'
 const SVG = {
   left: '<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>',
   right: '<svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6l-2 4-5 5-5-5-2-4V6z"/><path d="M12 7v10"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M4 15l8-8 8 8"/></svg>',
 }
 
@@ -21,7 +22,7 @@ export class CombatPad {
   constructor(h: PadHandlers) {
     const mk = (cls: string, html: string, label: string) => { const b = el('button', 'pb ' + cls, html); b.setAttribute('aria-label', label); return b }
     this.b = {
-      left: mk('l', SVG.left, t('act.dodgeL')), block: mk('blk', `<span>${t('act.block')}</span>`, t('act.block')),
+      left: mk('l', SVG.left, t('act.dodgeL')), block: mk('blk', SVG.shield, t('act.block')),
       right: mk('r', SVG.right, t('act.dodgeR')), leap: mk('up', SVG.up, t('act.leap')),
     }
     const down = (b: HTMLElement, f: () => void) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch { /* synthetic pointer */ } b.classList.add('on'); f() })

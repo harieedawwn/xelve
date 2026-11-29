@@ -229,7 +229,7 @@ Deploy: yes · APK: yes · Screenshots: ≤4
 # Round 3 — playtest after P21 (2026-11-29)
 User could not pass Boss 1, so L6–L8 are untested by a human. Every phase below must leave all levels reachable.
 
-## P22 · Sửa lỗi nhanh [TODO]
+## P22 · Sửa lỗi nhanh [DONE]
 Read: src/scenes/boss1.ts (pad/defense wiring), src/ui/combatPad.ts, src/forge/forge.ts, src/camera/ (look target code from P15), wave/spawn data in src/levels/ch1/*.ts
 Do:
 1. **Black spike mid-screen** (user screenshot: a thin black vertical triangle from screen centre down to the floor, appears during play). Find the source (suspects: smear/speed-line mesh with stale or zero vertices, a degenerate decal, the outline hull of a hidden object, ghost blur). Fix the root cause; add a guard so dynamic meshes with < 2 valid samples are hidden.

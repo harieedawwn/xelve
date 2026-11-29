@@ -18,29 +18,38 @@ export function lineCells(x0: number, y0: number, x1: number, y1: number): [numb
   return out
 }
 
+/** optional gate (economy): may this cell take `c` now? Checked per cell, so a mirrored stroke stops when stock runs out. */
+export type Gate = (x: number, y: number, old: Cell, c: Cell) => boolean
+
 /** paint one cell (and its mirror across the part's vertical axis) */
-export function paint(p: Part, x: number, y: number, c: Cell, mirror: boolean): boolean {
+export function paint(p: Part, x: number, y: number, c: Cell, mirror: boolean, gate?: Gate): boolean {
   if (!inPart(p, x, y)) return false
-  let changed = !same(getCell(p, x, y), c)
-  setCell(p, x, y, c ? { mat: c.mat } : null)
-  if (mirror) { const mx = p.w - 1 - x; if (!same(getCell(p, mx, y), c)) changed = true; setCell(p, mx, y, c ? { mat: c.mat } : null) }
+  let changed = false
+  const put = (cx: number, cy: number) => {
+    const old = getCell(p, cx, cy)
+    if (same(old, c) || (gate && !gate(cx, cy, old, c))) return
+    setCell(p, cx, cy, c ? { mat: c.mat } : null); changed = true
+  }
+  put(x, y)
+  if (mirror && p.w - 1 - x !== x) put(p.w - 1 - x, y)
   return changed
 }
 
 /** 4-neighbour flood fill of the region that matches the start cell */
-export function fill(p: Part, x: number, y: number, c: Cell, mirror: boolean): boolean {
+export function fill(p: Part, x: number, y: number, c: Cell, mirror: boolean, gate?: Gate): boolean {
   if (!inPart(p, x, y)) return false
   const from = getCell(p, x, y)
   if (same(from, c)) return false
+  let changed = false
   const q: [number, number][] = [[x, y]], seen = new Set<number>()
   while (q.length) {
     const [cx, cy] = q.pop()!
     const k = cy * p.w + cx
     if (!inPart(p, cx, cy) || seen.has(k) || !same(getCell(p, cx, cy), from)) continue
-    seen.add(k); paint(p, cx, cy, c, mirror)
+    seen.add(k); if (paint(p, cx, cy, c, mirror, gate)) changed = true
     q.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1])
   }
-  return true
+  return changed
 }
 
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]]

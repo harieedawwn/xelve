@@ -25,18 +25,14 @@
 .f-mat { flex: none; width: 44px; height: 44px; background: var(--m) var(--t) center / cover; image-rendering: pixelated; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); cursor: pointer; position: relative; transition: transform 140ms var(--ease-in); }
 .f-mat.on { transform: translateY(-4px); }
 .f-mat.on::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 10px; height: 10px; margin-left: -5px; background: var(--ve); outline: 2px solid var(--ink); }
-.f-mat:active, .f-bars:active { transform: translateY(3px); }
-.f-side { grid-area: side; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: calc(var(--u) * .7); min-height: 0; }
+.f-mat small { position: absolute; right: 3px; top: 1px; padding: 0 3px; background: var(--ink); color: var(--paper); font: 600 10px/14px 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.f-mat small svg { width: 10px; height: 10px; vertical-align: -1px; }
+.f-mat.locked { filter: grayscale(1) brightness(.7); cursor: not-allowed; }
+.f-mat.locked.on { transform: none; }
+.f-mat:active { transform: translateY(3px); }
+.f-side { grid-area: side; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: calc(var(--u) * .7); min-height: 0; }
 .pv { position: relative; min-height: 0; outline: 2px solid var(--ink); outline-offset: -2px; background: var(--paper) var(--ticks-l) left top / 10px 40px repeat-y; overflow: hidden; }
 .pv canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
-.f-bars { display: grid; gap: 4px; padding: 6px calc(8px + var(--cut)) 6px 8px; background: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); transition: transform 140ms var(--ease-in); cursor: pointer; color: var(--paper); text-align: left; font: 600 12px/1.2 'Be Vietnam Pro', system-ui, sans-serif; }
-.f-bar { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 6px; height: 16px; }
-.f-bar svg { width: 16px; height: 16px; }
-.f-bar b { display: block; height: 8px; outline: 1px solid var(--paper); outline-offset: -1px; position: relative; overflow: hidden; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
-.f-bar u { position: absolute; inset: 0; background: var(--paper); transform-origin: left; transition: transform 160ms var(--ease-in); }
-.f-bar em { display: none; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.f-bars.nums .f-bar { grid-template-columns: 18px minmax(0, 1fr) auto; }
-.f-bars.nums .f-bar em { display: block; }
 .f-loose { display: flex; align-items: center; gap: 6px; font: 600 13px/1.4 'Be Vietnam Pro', system-ui, sans-serif; color: #6E0B14; min-height: 18px; }
 .f-loose svg { width: 18px; height: 18px; }
 .f-try { justify-self: stretch; justify-content: center; }

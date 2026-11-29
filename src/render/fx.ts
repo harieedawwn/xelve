@@ -101,6 +101,9 @@ export class FX {
 
   smearPush(a: THREE.Vector3, b: THREE.Vector3, t: number) {
     // wide swings move the tip far per frame: insert sub-samples so the crescent follows the arc
+    // guard: non-finite or degenerate samples never enter the strip; a gap in time starts a new strip (no quad bridging two swipes)
+    if (!(Number.isFinite(a.x + a.y + a.z + b.x + b.y + b.z)) || a.distanceToSquared(b) < 1e-6) return
+    if (this.trail.length && t - this.trail[this.trail.length - 1].t >= 0.05) this.trail.length = 0
     const last = this.trail[this.trail.length - 1], N = FEEL.smearN
     const steps = last && t - last.t < 0.05 ? Math.min(4, Math.floor(last.b.distanceTo(b) / FEEL.smearStep)) : 0
     for (let i = 1; i <= steps + 1; i++) {
@@ -153,7 +156,7 @@ export class FX {
     const n = this.trail.length
     for (let i = 0; i < FEEL.smearN; i++) {
       const e = this.trail[Math.min(i, n - 1)]
-      if (!e || n < 2) { this.spos.fill(0, i * 6, i * 6 + 6); continue }
+      if (!e || n < 2) continue // strip hidden below 2 samples; stale vertices are never drawn
       const age = Math.min(1, (now - e.t) / life)
       const k = Math.min(1, age * 1.15)
       const ax = e.a.x + (e.b.x - e.a.x) * k, ay = e.a.y + (e.b.y - e.a.y) * k, az = e.a.z + (e.b.z - e.a.z) * k

@@ -132,7 +132,7 @@ function clearEnemies() { enemies.forEach(e => e.alive && scene.remove(e.root));
 function impactFrame() { if (time.real - lastImpact < 0.4) return; lastImpact = time.real; impactQ = 2 }
 
 { const w = new URLSearchParams(location.search).get('weapon'); if (w && PROFILES[w]) weapon.setProfile(PROFILES[w]); else { const d = equippedDesign(); if (d) weapon.setDesign(d) } }
-const motes = new Motes(scene, weapon.pivot, () => bus.emit('mote', { n: 1 }))
+const motes = new Motes(scene, weapon.pivot, () => { const m = save().materials; m.mau = (m.mau ?? 0) + 1; bus.emit('mote', { n: 1 }) }) // Màu from blood; persisted at checkpoints / level end
 bus.on('mote', () => weapon.spring.v.y += 0.25)
 bus.on('hurt', (e) => { rig.hitTaken(e.side); audio.playerHurt() })
 bus.on('hit', (e) => {
@@ -197,6 +197,7 @@ function lookAt() {
 }
 // threat look (camera/threat.ts): highest score wins; switching to a closer threat snaps the look spring to 90 ms
 let lookAtE: Enemy | null = null
+let lookSince = 0
 const tin: ThreatIn[] = []
 function fightLook(w: THREE.Vector3) {
   const list = alive(), eye = rig.cam.position
@@ -207,10 +208,10 @@ function fightLook(w: THREE.Vector3) {
     tmpB.copy(t.aim).project(rig.cam); t.onScreen = Math.abs(tmpB.x) < 1 && Math.abs(tmpB.y) < 1 && tmpB.z < 1
   })
   const ti = tin.slice(0, list.length), cur = lookAtE ? list.indexOf(lookAtE) : -1
-  const k = pickThreat(ti, eye, cur), e = list[k]
+  const k = pickThreat(ti, eye, cur, performance.now() / 1000 - lookSince), e = list[k]
   if (e !== lookAtE) {
     if (lookAtE && cur >= 0 && ti[k].pos.distanceTo(eye) < ti[cur].pos.distanceTo(eye)) rig.snapLook(THREAT.fastMs, THREAT.holdS)
-    lookAtE = e
+    lookAtE = e; lookSince = performance.now() / 1000
   }
   w.copy(ti[k].aim); w.y -= 0.15 // chest-high so a lunging body stays in frame with the pitch bias
   clampPitch(eye, w)

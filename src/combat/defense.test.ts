@@ -6,17 +6,22 @@ const normal = { dmg: 1, dodge: 0 as const, blockable: true }
 const mk = () => { const d = new Defense(); d.canBlock = d.canDodge = true; return d }
 
 describe('Đỡ / Phản đòn', () => {
-  it('Đỡ only with nặng, and vừa in duels', () => {
+  it('Đỡ with nặng; every weapon in duels', () => {
     expect(canBlockWith('nang', false)).toBe(true)
     expect(canBlockWith('vua', false)).toBe(false)
+    expect(canBlockWith('nhe', false)).toBe(false)
     expect(canBlockWith('vua', true)).toBe(true)
-    expect(canBlockWith('nhe', true)).toBe(false)
-    expect(canBlockWith(undefined, true)).toBe(false)
+    expect(canBlockWith('nhe', true)).toBe(true)
+    expect(canBlockWith(undefined, true)).toBe(true)
   })
   it('pressed ≤150 ms before impact = Phản đòn, earlier = Đỡ', () => {
     let d = mk(); d.press(1.0); expect(d.resolve(normal, 1.14).answer).toBe('parry')
     d = mk(); d.press(1.0); expect(d.resolve(normal, 1.2)).toEqual({ answer: 'block', dmg: 0 })
     d = mk(); d.press(1.0); expect(d.resolve({ ...normal, dmg: 2 }, 1.5)).toEqual({ answer: 'block', dmg: 1 })
+  })
+  it('light weapon: Đỡ leaves 1 chip damage, Phản đòn still 0', () => {
+    let d = mk(); d.light = true; d.press(1.0); expect(d.resolve(normal, 1.5)).toEqual({ answer: 'block', dmg: 1 })
+    d = mk(); d.light = true; d.press(1.0); expect(d.resolve(normal, 1.1)).toEqual({ answer: 'parry', dmg: 0 })
   })
   it('without a block-capable weapon the press does nothing', () => {
     const d = new Defense(); d.press(1); expect(d.resolve(normal, 1.05).answer).toBe('hit')

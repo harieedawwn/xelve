@@ -59,3 +59,5 @@
 .tut.show { opacity: 1; transform: translate(-50%, 0) skewX(var(--skew)); }
 .tut svg { color: var(--ve); flex: none; width: clamp(18px, 4vmin, 26px); height: clamp(18px, 4vmin, 26px); stroke: var(--ve); stroke-width: 2; fill: none; transform: skewX(var(--unskew)); }
 .tut span { font: 900 clamp(13px, 2.8vmin, 19px)/1.25 var(--f); transform: skewX(var(--unskew)); }
+/* the prompt never covers the thumb pad: with the pad on screen it sits in the free right-hand part */
+body:has(.pad:not([style*="none"])) .tut { left: 68vw; max-width: min(58vw, 480px); }

@@ -7,6 +7,9 @@ import { khoiSize } from '../../weapon/economy'
 import { defaults } from '../../core/save'
 import * as THREE from 'three'
 import { spawnPoint, visibleEntry } from '../entry'
+import { roomBounds } from '../rooms'
+import { Z_END, HALF_W } from '../corridor'
+import { Rail } from '../../camera/rail'
 import { EYE, FIGHT_FOV, FIGHT_PITCH } from '../../camera/consts'
 
 // P15: no enemy may appear inside the view (door/phase entries excepted), for phone and tablet aspects and a turned head
@@ -66,5 +69,35 @@ describe('chapter 1 level data', () => {
   it('forge opens only where the level says (L2 3×3, L4 5×5, L6 8×8)', () => {
     expect(CH1.filter(l => l.forge).map(l => [l.id, l.forge])).toEqual([[2, 3], [4, 5], [6, 8]])
     const s = defaults(); completeLevel(s, level(6)!); expect(khoiSize(s)).toBe(8); expect(s.unlocked).toContain('bua')
+  })
+})
+
+// P22: nobody walks through a wall — every rail point stays inside its room (0.8 m clear of the end wall, 0.3 m of the side walls)
+describe('rails stay inside rooms', () => {
+  it('every level rail (all points) is within walkable bounds', () => {
+    for (const l of CH1) {
+      if (l.boss) continue
+      const b = l.room === 'corridor' ? { zEnd: Z_END, halfW: HALF_W } : roomBounds(l.room)
+      expect(b, `L${l.id} room ${l.room}`).toBeTruthy()
+      const rail = Rail.straight(l.length + 4), p = new THREE.Vector3()
+      for (let s = 0; s <= rail.length; s += 0.25) {
+        rail.pos(s, p)
+        expect(p.z, `L${l.id} s=${s}`).toBeGreaterThan(b!.zEnd + 0.8); expect(Math.abs(p.x), `L${l.id} x`).toBeLessThan(b!.halfW - 0.3)
+      }
+    }
+  })
+})
+
+// P22: at most 1 side entry (left/right) per wave, side-entry waves ≥ 3 s apart, doors referenced exist
+describe('side entries are rare', () => {
+  it('per wave ≤ 1 left/right; waves with one are ≥ 3 s apart', () => {
+    for (const l of CH1) {
+      let last = -99
+      for (const e of l.encounters) {
+        const n = e.wave.filter(w => w.entry === 'left' || w.entry === 'right').length
+        expect(n, `L${l.id}@${e.atS}`).toBeLessThanOrEqual(1)
+        if (n) { expect(e.atS - last, `L${l.id}@${e.atS}`).toBeGreaterThanOrEqual(3); last = e.atS }
+      }
+    }
   })
 })
