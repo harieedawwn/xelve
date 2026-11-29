@@ -300,7 +300,7 @@ Deploy: yes · APK: yes · Screenshots: ≤4
 ---
 # Round 4 — playtest after P26 (2026-11-29). 3 phases. No bot playtesting: the user plays.
 
-## P27 · Nhà phát triển + bỏ cốt truyện + bỏ quái nhỏ + sửa cầm/chém [TODO]
+## P27 · Nhà phát triển + bỏ cốt truyện + bỏ quái nhỏ + sửa cầm/chém [DONE]
 Read: src/ui/settingsPanel.ts, src/scenes/menu*.ts, src/story/*, src/enemies/vo.ts, src/combat/weapon.ts, src/combat/feel.ts, src/combat/sweep.ts, the `moKhoa` code from P26
 Do:
 1. **Dev mode, deletable in one step:** all code in `src/dev/` + one registration line in main.ts. Toggle "Nhà phát triển" at the bottom of Cài đặt. On: dev panel to start any level/boss/mode, all Bản vẽ + materials unlocked with unlimited stock, god mode, "thắng màn ngay", slow-mo toggle. Works in the APK. Fold `moKhoa` into it. `docs/REMOVE_DEV.md` = exact delete steps (folder, line, `dev.*` i18n keys).
