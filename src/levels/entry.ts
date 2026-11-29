@@ -32,6 +32,7 @@ export const PACE = {
   lead: 3.0,        // m before the stop point the wave starts spawning (it walks in while the player slows down)
   overlapAt: 1,     // the walk resumes when this many (or fewer) enemies are left
   creep: 0.6,       // m/s while one straggler is still fighting
+  breath: 0.6,      // s: after an overlap resume the next wave waits this long (no blur of back-to-back waves)
   clear: 0.8,       // s clear beat (breath, glance) after the last kill of a stop
   clearSlow: 0.4,   // s of slow-mo on that kill
   pickWalk: 0.7,    // m/s while a pickup is held in front of the eyes (signals play while walking)

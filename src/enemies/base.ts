@@ -16,7 +16,7 @@ export interface EnemyDef {
   lungeMove: boolean; arc: number; lean: number; hipY: number; capLo: number; capHi: number
 }
 export const BASE_DEF: EnemyDef = {
-  id: 'bong', hp: 30, blood: PAL.bloodTim, scale: 1, gait: 'shuffle', speed: 1.0, reach: 0.12,
+  id: 'bong', hp: 30, blood: PAL.bloodTim, scale: 1, gait: 'shuffle', speed: 1.2, reach: 0.12,
   windup: 0.7, lungeT: 0.3, strikeT: 0.13, recover: 0.9, lungeMove: false, arc: 0, lean: 0.28, hipY: 0.92, capLo: 0.9, capHi: 1.5,
 }
 export type EState = 'emerge' | 'approach' | 'windup' | 'lunge' | 'recover' | 'stagger' | 'dead'

@@ -52,11 +52,13 @@ export function sweep(weapon: Weapon, targets: Target[], vfx: FX, bus: Bus) {
     const killed = e.takeHit(dmg, at, d, vfx, head, { charge: weapon.charge, blunt: pr.shape === 'cun', fx })
     if (e.blocked) {
       if (fx.chip) weapon.chip(hitK)
+      weapon.sw.recoilHit(weapon.slashDir.x, weapon.slashDir.y, true)
       bus.emit('hit', { dmg: 0, head: false, killed: false, blocked: true, at, dir: d, speed: v, lastOfWave: false, blood: e.blood }); continue
     }
     if (fx.bounce > 1) weapon.spring.v.multiplyScalar(-0.3 * fx.bounce)
     if (pr.charged && full && weapon.breakNeck()) bus.emit('break', { at })
     weapon.spend()
+    weapon.sw.recoilHit(weapon.slashDir.x, weapon.slashDir.y, fx.bounce > 1 || !!weapon.contacts[hitK]?.some(c => c.mat === 'chi' || c.mat === 'nhom'))
     bus.emit('hit', { dmg, head, killed, at, dir: d, speed: v, lastOfWave: false, blood: e.blood })
   }
 }

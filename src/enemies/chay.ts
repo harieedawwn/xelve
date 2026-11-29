@@ -5,7 +5,7 @@ import { PAL } from '../render/palette'
 import type { FX } from '../render/fx'
 
 export const CHAY_DEF: EnemyDef = {
-  ...BASE_DEF, id: 'chay', hp: 20, blood: PAL.bloodDo, gait: 'sprint', speed: 3.2, reach: 2.0,
+  ...BASE_DEF, id: 'chay', hp: 20, blood: PAL.bloodDo, gait: 'sprint', speed: 3.84, reach: 2.0,
   windup: 0.45, lungeT: 0.5, strikeT: 0.44, recover: 1.0, lungeMove: true, arc: 0.9, lean: 1.0, hipY: 0.62, capLo: 0.4, capHi: 0.95,
 }
 export class Chay extends Enemy {

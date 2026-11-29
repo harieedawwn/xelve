@@ -244,7 +244,7 @@ Done when: [ ] each item checked in headless runs (screenshot the boss with Đ�
 Model: Sonnet 5.5 · medium — clear bug list
 Deploy: yes · Screenshots: ≤4
 
-## P23 · Cảm giác vung & nhịp độ [TODO]
+## P23 · Cảm giác vung & nhịp độ [DONE]
 Feedback: swipes still feel flat because the weapon stays rigid while moving; pace should be a bit faster without making the player rush.
 Read: src/combat/weapon.ts (orientation/rotation part only), src/combat/feel.ts, enemy defs, level speed profiles
 Do (tune, do NOT rewrite the swing system):

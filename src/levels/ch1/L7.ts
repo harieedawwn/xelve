@@ -1,7 +1,7 @@
 import type { LevelData } from './types'
 // L7 Bãi đỗ xe: pillars and parked cars, Bóng vỡ splitting in crowds, a cooler box of dry ice → Đá khô. The giant waits on the roof (L8).
 export const L7: LevelData = {
-  id: 7, name: 'level.7', room: 'carpark', length: 48, speed: 2.6,
+  id: 7, name: 'level.7', room: 'carpark', length: 48, speed: 2.0,
   encounters: [
     { atS: 8, mode: 'stop', wave: [{ type: 'vo', entry: 'door', door: 0 }, { type: 'bong', entry: 'right' }] },
     { atS: 16, mode: 'stop', wave: [{ type: 'vo', entry: 'door', door: 2 }, { type: 'khien', entry: 'right' }, { type: 'chay', entry: 'door', door: 3 }] },

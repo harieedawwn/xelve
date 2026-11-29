@@ -1,7 +1,7 @@
 import type { LevelData } from './types'
 // L3 Cầu thang thoát hiểm: Bóng chạy come up the stairs; pipes → Chì, window frames → Nhôm. Message 3 on the floor-7 landing.
 export const L3: LevelData = {
-  id: 3, name: 'level.3', room: 'stairwell', length: 44, speed: 2.6,
+  id: 3, name: 'level.3', room: 'stairwell', length: 44, speed: 2.0,
   encounters: [
     { atS: 6, mode: 'stop', wave: [{ type: 'bong', entry: 'door', door: 0 }, { type: 'chay', entry: 'left' }] },
     { atS: 14, mode: 'stop', wave: [{ type: 'chay', entry: 'right' }, { type: 'chay', entry: 'door', door: 1 }, { type: 'bong', entry: 'door', door: 2 }] },

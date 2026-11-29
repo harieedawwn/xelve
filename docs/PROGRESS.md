@@ -315,4 +315,11 @@ Next: P22
 - Left: spike fix and 140°/s feel unverified on a real phone; Xưởng preview sheet still hidden at 640×360 (pre-existing); Màu earn rate unbalanced for 8×8 grid.
 - Gotchas: material "unlocked" depends on the key existing in save.materials — never delete keys at 0.
 
-Next: P23
+## P23 · Cảm giác vung & nhịp độ — DONE
+- src/combat/swingRot.ts (new, tested): roll/yaw/pitch as underdamped springs (9 Hz ζ0.5 light → 4 Hz ζ0.34 heavy), roll cap 65°, 40 ms pull-back at swipe start, wrist-snap overshoot on stop; fist rotates with the mesh. weapon.ts uses it (old low-pass removed, FEEL.arcMax unused).
+- Hit recoil: sweep.ts calls weapon.sw.recoilHit (4° soft, 8° on blocked/bounce/chì/nhôm), decays ~0.2 s.
+- Pace: enemy speeds ×1.2 (bong 1.2, chay 3.84, khien 0.96, nhieu 1.38, vo 1.15/1.73/2.5); player walk 2.6→2.0 on L1–4, L6–7 (no run bursts added); PACE.breath 0.6 s holds the next wave after an overlap resume.
+- Checked: tsc, 170 vitest, build, shots ok. Timings not measured on device: walk time per level +30%, fights shorter; est. total within ±15%.
+- Left: feel unverified on a real phone; no slow/fast GIF; tune ROT/PACE.breath after playtest.
+
+Next: P24

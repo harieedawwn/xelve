@@ -64,7 +64,7 @@ let state: State = 'title'
 const php = new PlayerHP(), bus = new Bus()
 let hp = MAX_HP
 let encIdx = 0, waveIdx = -1, pickIdx = 0, msgDone = false, enemies: Enemy[] = []
-let desat = 0, vigT = 0, clearT = 0, deadT = 0, impactQ = 0, lastImpact = -9, pickT = 0, hold: THREE.Object3D | null = null
+let breathT = 0, desat = 0, vigT = 0, clearT = 0, deadT = 0, impactQ = 0, lastImpact = -9, pickT = 0, hold: THREE.Object3D | null = null
 const prevQ = new THREE.Quaternion()
 const player = new THREE.Vector3()
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3()
@@ -242,8 +242,9 @@ function step(realDt: number) {
     rig.targetSpeed = lv.speed
     const busy = active() > 0
     if (busy && waveIdx < encIdx) rig.targetSpeed = PACE.creep // a straggler is still fighting: keep moving, slowly
-    if (enc && waveIdx < encIdx && rig.s >= enc.atS - PACE.lead) spawnWave()
-    if (enc && rig.s >= enc.atS - 0.5) { rig.targetSpeed = 0; state = 'fight'; if (waveIdx < encIdx) spawnWave(); encIdx++ }
+    breathT -= realDt
+    if (enc && waveIdx < encIdx && rig.s >= enc.atS - PACE.lead && breathT <= 0) spawnWave()
+    if (enc && rig.s >= enc.atS - 0.5 && breathT <= 0) { rig.targetSpeed = 0; state = 'fight'; if (waveIdx < encIdx) spawnWave(); encIdx++ }
     else if (busy) { /* finish the straggler before pickups, message or the level end */ }
     else if (pk && rig.s >= pk.atS && !enc) startPick()
     else if (pk && rig.s >= pk.atS && enc && enc.atS > pk.atS) startPick()
@@ -253,7 +254,7 @@ function step(realDt: number) {
   } else if (state === 'fight' || state === 'clear') rig.targetSpeed = 0
   else if (state === 'pick') rig.targetSpeed = Math.min(PACE.pickWalk, lv.speed)
   // overlap: with ≤ 1 left (and more encounters ahead) the walk resumes; that straggler fights on while the next wave comes
-  if (state === 'fight' && queue.length === 0 && alive().length > 0 && alive().length <= PACE.overlapAt && lv.encounters[encIdx]) state = 'walk'
+  if (state === 'fight' && queue.length === 0 && alive().length > 0 && alive().length <= PACE.overlapAt && lv.encounters[encIdx]) { state = 'walk'; breathT = PACE.breath }
   if (state === 'fight' && active() === 0) { state = 'clear'; clearT = PACE.clear }
   rig.fight = active() > 0 || state === 'fight'
   if (state === 'pick') { pickT += realDt; if (hold) hold.rotation.y += realDt * 1.2; if (pickT > 2.4) endPick() }

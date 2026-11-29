@@ -1,7 +1,7 @@
 import type { LevelData } from './types'
 // L2 Văn phòng: VE's desk, sketchbook page → Xưởng 3×3. Glass partitions. Message 2.
 export const L2: LevelData = {
-  id: 2, name: 'level.2', room: 'office', length: 40, speed: 2.6,
+  id: 2, name: 'level.2', room: 'office', length: 40, speed: 2.0,
   encounters: [
     { atS: 8, mode: 'stop', wave: [{ type: 'bong', entry: 'door', door: 0 }, { type: 'bong', entry: 'door', door: 1 }] },
     { atS: 16, mode: 'stop', wave: [{ type: 'bong', entry: 'door', door: 2 }, { type: 'bong', entry: 'right' }, { type: 'bong', entry: 'door', door: 3 }] },

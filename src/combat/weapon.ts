@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { Spring3, clamp } from '../camera/springs'
 import { PAL } from '../render/palette'
+import { SwingRot, ROT } from './swingRot'
 import { swingSpring, speedCap, chargeTime } from './damage'
 import { PROFILES, Profile } from './profiles'
 import type { WeaponDesign } from '../weapon/model'
@@ -78,7 +79,7 @@ export class Weapon {
   private rest = new THREE.Vector3(0.21, -0.12, -0.42) // P15: higher and forward — hand + weapon in frame, not the arm
   private target = new THREE.Vector3()
   private lastTip = new THREE.Vector3(); private hasLast = false
-  private rot = new THREE.Vector2(); private yaw = 0
+  readonly sw = new SwingRot()
   aim = newAim()
   /** view size in CSS px (finger cm come from it); updated from the window when there is one */
   viewPx = new THREE.Vector2(800, 400)
@@ -209,12 +210,13 @@ export class Weapon {
     if (sv > cap) this.spring.v.multiplyScalar(cap / sv)
     this.mesh.position.copy(p)
     // orientation: tip leans into the motion, tilts away from camera when raised; horizontal motion swings it round the hand (arc)
-    const v = this.spring.v, A = FEEL.arcMax, k = 1 - Math.exp(-18 * dt)
-    this.rot.x += ((-0.35 - this.raise * 0.75 - clamp(v.y, -4, 4) * 0.12) - this.rot.x) * k
-    this.rot.y += (clamp(-v.x * FEEL.rollPerMps - (this.touching ? this.aim.x * 0.9 : 0.25), -A, A) - this.rot.y) * k
-    this.yaw += ((this.touching ? clamp(-v.x * FEEL.yawPerMps, -A, A) * this.raise : 0) - this.yaw) * k
+    const v = this.spring.v, A = ROT.rollMax
+    const tp = -0.35 - this.raise * 0.75 - clamp(v.y, -4, 4) * 0.12
+    const tr = clamp(-v.x * FEEL.rollPerMps - (this.touching ? this.aim.x * 0.9 : 0.25), -A, A)
+    const ty = this.touching ? clamp(-v.x * FEEL.yawPerMps, -A, A) * this.raise : 0
+    const sw = this.sw; sw.step(dt, tr, ty, tp, v.x, this.touching ? Math.hypot(v.x, v.y) : 0, this.profile.inertia)
     const ng = 1 - this.guard
-    this.mesh.rotation.set(this.rot.x * ng - 0.15 * this.guard, this.yaw * ng, this.rot.y * ng - 1.45 * this.guard)
+    this.mesh.rotation.set((sw.pitch + sw.recoilPitch) * ng - 0.15 * this.guard, sw.yaw * ng, (sw.roll + sw.recoilRoll) * ng - 1.45 * this.guard)
     this.resample(true)
     // speed measured in camera space so walking doesn't count as swinging
     const tl = this.tmpL.copy(this.samplesLocal[3]).applyMatrix4(this.mesh.matrix)
