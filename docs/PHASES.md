@@ -224,3 +224,75 @@ Do:
 Done when: [ ] user picked; [ ] installed APK shows the new icon on the launcher (adaptive mask looks right)
 Model: Opus 5.5 · medium — visual quality is the whole point
 Deploy: yes · APK: yes · Screenshots: ≤4
+
+---
+# Round 3 — playtest after P21 (2026-11-29)
+User could not pass Boss 1, so L6–L8 are untested by a human. Every phase below must leave all levels reachable.
+
+## P22 · Sửa lỗi nhanh [TODO]
+Read: src/scenes/boss1.ts (pad/defense wiring), src/ui/combatPad.ts, src/forge/forge.ts, src/camera/ (look target code from P15), wave/spawn data in src/levels/ch1/*.ts
+Do:
+1. **Black spike mid-screen** (user screenshot: a thin black vertical triangle from screen centre down to the floor, appears during play). Find the source (suspects: smear/speed-line mesh with stale or zero vertices, a degenerate decal, the outline hull of a hidden object, ghost blur). Fix the root cause; add a guard so dynamic meshes with < 2 valid samples are hidden.
+2. **Đỡ missing in Boss 1** → the thrust can't be answered and the boss can't be beaten with a light weapon. In duels and boss fights Đỡ is always shown for every weapon (light weapon: block takes 1 chip damage instead of 0; Phản đòn window unchanged). The tutorial prompt must never mention a button that isn't on screen.
+3. **Materials not gated**: Xưởng palette shows only materials the save has unlocked (others: lock icon, not selectable). Enforce stock and Màu cost (weapon.md §7): placing consumes, erasing refunds; show the remaining count small on each swatch. Saved designs using a locked/missing material fall back to Voxel thô when loaded.
+4. **Remove all stats from Xưởng**: no stat bars, no numbers, no tap-to-show. The player learns by Thử. Keep analyze() internally.
+5. **Camera turning too fast with many enemies**: cap look angular speed at 140°/s (ease in/out), target switch hysteresis: keep the current target ≥ 0.6 s unless a new enemy is in windup/lunge within 1.5 m.
+6. **Fewer surprise side entries**: per wave max 1 side entry, ≥ 3 s between side entries in a level; the rest come from the front or visible doors.
+7. Xưởng has an always-running requestAnimationFrame loop (`tick` in forge.ts) — make it run only when dirty.
+8. **Walking through walls at level end**: add a test that samples every rail (all levels) and fails if any point is outside its room's walkable bounds; fix the offending rails (P25 replaces level ends with doors; here just stop the clipping).
+Done when: [ ] each item checked in headless runs (screenshot the boss with Đỡ visible and Xưởng palette) · [ ] rail test passes
+Model: Sonnet 5.5 · medium — clear bug list
+Deploy: yes · Screenshots: ≤4
+
+## P23 · Cảm giác vung & nhịp độ [TODO]
+Feedback: swipes still feel flat because the weapon stays rigid while moving; pace should be a bit faster without making the player rush.
+Read: src/combat/weapon.ts (orientation/rotation part only), src/combat/feel.ts, enemy defs, level speed profiles
+Do (tune, do NOT rewrite the swing system):
+- **Weapon rotates with the swing:** blade leans into the arc (roll toward swipe direction up to 65°, scaled by tip speed), yaw toward motion, small anticipation pull-back (40 ms, opposite direction) when a swipe starts, wrist snap overshoot (spring ζ≈0.45) when the swipe stops, follow-through so the blade ends past the finger. Heavy weapons rotate slower and overshoot more.
+- **Hand reacts:** fist rotates with the blade; on hit the weapon recoils 4–8° against the swing direction (bigger on armour/metal).
+- **Pace:** enemy speeds +20% over current values; player walk 2.0 m/s (not faster), short run bursts only where the level is a corridor chase. Waves flow (next wave at ≤1 alive, from P15); add a 0.4–0.8 s "breath" between waves so it isn't a blur.
+Done when: [ ] side-by-side GIF/screens of a slow vs fast swipe show clearly different blade angles · [ ] L1–L3 timings logged (target: no dead time > 1.2 s, total within ±15% of P15's)
+Model: Opus 5.5 · medium — feel tuning
+Deploy: yes · Screenshots: ≤3
+
+## P24 · Boss 1 làm lại — Người gác [TODO]
+Feedback: doesn't look like a boss, ugly; fight feels like a turn-based game (he stands and waits); boring.
+Read: docs/spec/combat.md#6, docs/spec/story.md (L5), src/bosses/ (gac*), src/scenes/boss1.ts, src/enemies/base.ts (rig only)
+Do — rewrite combat.md#6 first with the design below, then build it:
+- **Body:** 2.7 m tall, deliberately wrong proportions: huge inverted-V torso (shoulders ~3× hip width, chest deep), small head sunk between the shoulders, very long arms (knuckles near the knees), short bowed legs; one arm holds a baton longer than the player is tall, the other a riot shield made from the lobby's glass door (shatters in phase 2). Charcoal low-poly with its colour (blue) leaking from shoulder seams. Idle: chest heaves, shoulders roll, baton taps the floor.
+- **Behaviour — never waits for the player:** continuous footwork on the ring (strafes, closes, backs off behind pillars), attacks chain into 2–4 hit combos with varied rhythm, mixes in:
+  - overhead / sweep L/R / thrust (from v1),
+  - **Lao tới**: rushes across the lobby → Né sideways (slow-mo at the last 300 ms only on the first one per phase),
+  - **Ném**: throws a chair/desk piece → slash it in mid-air to break it (hitstop) or Né,
+  - **Đập đất** (phase 2+): baton slam, shockwave along the floor → Đỡ,
+  - **Khiên** (phase 1): frontal light hits bounce off the glass shield with sparks; heavy hits, Phản đòn, or hits during his wind-up get through. Phase 2 the shield shatters (big moment: hitstop, glass shards as Thuỷ tinh drop).
+  - Phase 3: drops the baton, fights with both long arms, faster grabs (Đỡ to break the grab).
+- Slow-mo only on the first instance of each attack type per phase (teaching), afterwards real time. Every attack readable by pose + sound.
+- Openings come from the player's skill (Phản đòn, Né counters, breaking thrown objects), not from scripted idle walks.
+- Đỡ, ‹ › always on screen. Checkpoint between phases (dying restarts the current phase, not the fight).
+- Keep the drops and the radio line from story.md v2.
+Done when: [ ] headless bot wins with only Né + light weapon and with Phản đòn · [ ] he is never idle > 1.2 s in phases 1–2 (log) · [ ] screenshots of each phase
+Model: Opus 5.5 · medium — creature design + fight design
+Deploy: yes · Screenshots: ≤4
+
+## P25 · Cửa qua màn & chuyển cảnh trắng [TODO]
+Feedback: level ends by walking into a wall. Wanted: reach a door, open it, beyond is blinding white, step in, the whole screen is white, a grid draws itself in, next level appears.
+Read: docs/spec/camera.md#3, src/scenes/chapter.ts (level end), src/ui/wipe.ts, room builders
+Do:
+- Every rail level ends at an **exit door** placed in the room geometry (office door, stairwell fire door, alley gate, lobby glass door, etc. — reuse the room's style). Rail stops 0.8 m before it.
+- Sequence (~2.4 s, skippable by hold): head glances at the handle → the weapon hand pushes the door (hand moves forward, door swings with a heavy creak + latch click) → light floods in: everything beyond is overexposed white, exposure rises on the whole frame → walk through, screen reaches pure white (paper colour) → **ink grid lines draw in** (perspective floor grid from the vanishing point outward, then vertical lines, 600 ms, stroke-by-stroke, a soft pen-scratch sound) → the next level's geometry fades in from the grid (lines become edges) → control returns.
+- Boss levels: the same door after the boss dies. Chapter end keeps the XEL · VE card after the door.
+- Loading of the next level happens during the white/grid moment (replaces the old wipe for level changes; the menu still uses "chém màn").
+Done when: [ ] all 8 level ends use a door (headless run through every level end, 1 screenshot mid-grid) · [ ] no frame shows the inside of a wall
+Model: Sonnet 5.5 · medium — spec is precise
+Deploy: yes · Screenshots: ≤3
+
+## P26 · Kiểm tra toàn chương + APK [TODO]
+Read: docs/PROGRESS.md (Round 3 entries), docs/INBOX.md
+Do:
+- Headless bot playthrough L1→L8 + Vô tận at Thấp and Cao using test hooks (auto-aim swipes, auto-Đỡ/Né), logging errors, stuck states (no progress 10 s), camera inside geometry, NaN positions, missing i18n keys. Fix everything found.
+- Web preview only: `?moKhoa` URL flag unlocks every level/material/Bản vẽ (for the user to test later levels); never active in the APK build.
+- Release APK.
+Done when: [ ] bot finishes the whole chapter at both tiers with 0 errors · [ ] report lists every bug fixed
+Model: Sonnet 5.5 · medium
+Deploy: yes · APK: yes · Screenshots: ≤4

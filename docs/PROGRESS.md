@@ -296,4 +296,9 @@ Next: P21
 - Left: install the APK and look at the launcher (round/squircle/teardrop masks; Android 13 themed icons not provided — would need a monochrome layer); concepts 1 and 2 kept in public/icons for reference.
 - Gotchas: re-run `node scripts/icons/render.mjs && python3 scripts/icons/export.py 3` after any change to render.ts; out/ layers are gitignored.
 
-Next: P22 (not written yet in PHASES.md — needs planning)
+Next: P22
+
+## Manager — round 3 (2026-11-29)
+- Playtest after P21 → P22–P26 written (PHASES.md "Round 3"): bug fixes, swing rotation + pace, Boss 1 redesign, exit door + white/grid transition, full-chapter bot QA + APK.
+
+Next: P22
