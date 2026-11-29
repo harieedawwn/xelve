@@ -340,3 +340,10 @@ Next: P22
 - Gotchas: the door sits on the room end wall; `doorStep` uses rig.rail.length as the stop.
 
 Next: P25 (finish: verify L2/L4/L6/L7, door in boss rooms, hand push), then P26
+
+## P25 (tiếp) · Cửa qua màn — PARTIAL
+- doors.mjs: Xưởng back selector fixed (`.f-top button.ib`; old `button.ib` hit a HUD button). Now L1, L2 (forge→door), L3 reach the next level via the door. A separate probe shows L4 reaches the Xưởng 'end' state fine.
+- Still not verified by the script: L4, L6, L7 stay in 'fight' for 60 s (headless skip-to-end + kill bot gets caught in repeated waves; no page errors). Treat as harness issue unless P26's bot finds the same.
+- Left: confirm L4/L6/L7 doors with a better bot (P26), door in boss rooms, weapon-hand push animation, 1 screenshot of the 3D door.
+
+Next: P26 (include L4/L6/L7 door check)

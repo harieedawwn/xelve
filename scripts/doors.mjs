@@ -21,7 +21,7 @@ for (const n of [1, 2, 3, 4, 6, 7]) {
       const st = await page.evaluate(() => window.__xelve?.state).catch(() => 'nav')
       if (st !== log.at(-1)) log.push(st)
       if (shot && n === 1 && !shotDone && await page.locator('.doorfx canvas').count() && await page.evaluate(() => { const c = document.querySelector('.doorfx.solid'); return !!c })) { await page.waitForTimeout(250); await page.screenshot({ path: shot }); shotDone = true }
-      if (st === 'end') await page.evaluate(() => document.querySelector('button.ib')?.click()).catch(() => {})
+      if (st === 'end') await page.evaluate(() => document.querySelector('.f-top button.ib')?.click()).catch(() => {})
       await page.waitForTimeout(60); await page.evaluate(() => window.__xelve?.kill(99)).catch(() => {})
     }
   } catch (e) { errs.push(String(e)) }
