@@ -24,6 +24,8 @@ export function buildLobby(scene: THREE.Scene) {
     return m
   }
   for (const x of [-4, -1.4, 1.4, 4]) box(0.5, height, 0.5, x, height / 2, zFar + 0.4, PAL.paper2)
+  // two free-standing pillars in the duel space: Người gác backs off behind them (gacMoves GAC.pillars, polar ±0.55 rad, 5.35 m)
+  for (const s of [-1, 1]) box(0.55, height, 0.55, s * Math.sin(0.55) * 5.35, height / 2, -Math.cos(0.55) * 5.35, PAL.paper2)
   const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffff })
   for (const x of [-3.5, 0, 3.5]) for (const z of [-1, -5]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.6), lightMat); l.position.set(x, height - 0.01, z); scene.add(l) }
   // reception desk behind the duel space

@@ -20,7 +20,7 @@ export const DEFENSE = {
 
 export type Side = -1 | 1
 /** How an incoming attack can be answered. dodge: side that avoids it (0 = either side, null = cannot be dodged: thrust). */
-export interface Attack { dmg: number; dodge: Side | 0 | null; blockable: boolean }
+export interface Attack { dmg: number; dodge: Side | 0 | null; blockable: boolean; /** false: a Né avoids it but opens no counter window */ counter?: boolean }
 export type Answer = 'parry' | 'block' | 'dodge' | 'hit'
 export interface Result { answer: Answer; dmg: number }
 
@@ -57,7 +57,7 @@ export class Defense {
   /** an attack lands now: what the player's input makes of it */
   resolve(a: Attack, now: number): Result {
     if (this.dodging(now)) {
-      if (a.dodge !== null && (a.dodge === 0 || a.dodge === this.side)) { this.counterUntil = now + DEFENSE.counterWindow; return { answer: 'dodge', dmg: 0 } }
+      if (a.dodge !== null && (a.dodge === 0 || a.dodge === this.side)) { if (a.counter !== false) this.counterUntil = now + DEFENSE.counterWindow; return { answer: 'dodge', dmg: 0 } }
       return { answer: 'hit', dmg: a.dmg }
     }
     if (this.guarding && a.blockable) {

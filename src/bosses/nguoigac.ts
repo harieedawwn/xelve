@@ -1,86 +1,86 @@
-// Boss 1 — Người gác (combat.md#6): human-size duellist with a baton. 3 phases (100/66/33 %), flurry → walks his round (back turned = opening).
-// Reuses DuelDummy's body and DuelScript's move timing. All numbers live in DATA.
+// Boss 1 — Người gác v2 (combat.md#6): glue between the pure brain (gacBrain), the body (gacBody) and the props (gacFx).
+// Acts as the sweep Target: hits land only in openings; light frontal hits bounce off the shield / guard with sparks.
 import * as THREE from 'three'
-import { DuelDummy } from '../enemies/dummy'
-import { BASE_DEF, type EnemyDef } from '../enemies/base'
 import { PAL } from '../render/palette'
+import type { FX } from '../render/fx'
+import type { HitMeta } from '../combat/sweep'
+import { GacBrain, type BEvent } from './gacBrain'
+import { GacBody } from './gacBody'
+import { ThrownPiece, Shockwave } from './gacFx'
 
-export const DATA = {
-  hp: 520,
-  /** hp fraction at which phase 2 / 3 start */
-  phaseAt: [0.66, 0.33],
-  phases: [
-    { order: ['overhead', 'sweepL', 'sweepR', 'thrustN'], flurry: 3, walk: 3.2, tempo: 1, idle: 0.8 },
-    { order: ['sweepR', 'overhead', 'thrustN', 'sweepL', 'sweepL'], flurry: 4, walk: 2.6, tempo: 0.88, idle: 0.6 },
-    { order: ['feint', 'sweepL', 'overhead', 'feint', 'thrustN', 'sweepR', 'slam'], flurry: 4, walk: 2.2, tempo: 0.8, idle: 0.45 },
-  ],
-  phaseStagger: 1.4,   // s he stops attacking while the phase changes
-  openMult: 1.5,       // damage taken from behind while he walks his round
-  walkRadius: 2.1, walkSpeed: 0.55, // rad/s around the player
-  parryStun: 1.5,      // Phản đòn = Choáng this long (combat.md#6)
-}
-export const NGDEF: EnemyDef = { ...BASE_DEF, id: 'nguoigac', hp: DATA.hp, blood: PAL.bloodDat, lean: 0.1, scale: 1.05 }
+export { GAC as DATA } from './gacMoves'
 
-export class NguoiGac extends DuelDummy {
-  stage = 0 // 0..2 (Enemy.phase is the gait clock)
-  walking = false; defeated = false
-  onPhase: (n: number) => void = () => {}
-  onDefeat: () => void = () => {}
-  private flurry = 0; private pendingWalk = false; private walkT = 0; private ang = 0
-  protected immortal = false
+export class NguoiGac {
+  brain: GacBrain; body: GacBody; piece: ThrownPiece; wave: Shockwave
+  hitCooldown = 0; blood = PAL.bloodLam; blocked = false; hittable = true
+  /** scene sets it before the sweep: the blade carries a full Lực charge */
+  heavyNext = false
+  /** 'land' | 'shield' | 'guard' of the last hit (scene picks sound / sparks) */
+  lastAnswer = 'guard'
+  onEvent: (ev: BEvent) => void = () => {}
+  onSound: (name: string, p?: number) => void = () => {}
+  private v = new THREE.Vector3(); private hv = new THREE.Vector3(); private aim = new THREE.Vector3()
 
-  constructor(scene: THREE.Scene, from: THREE.Vector3) {
-    super(scene, from, DATA.phases[0].order, NGDEF)
-    this.applyPhase()
-    const prev = this.script.on
-    this.script.on = (e, m) => {
-      prev(e, m)
-      if (e === 'impact' && ++this.flurry >= DATA.phases[this.stage].flurry) this.pendingWalk = true
+  constructor(scene: THREE.Scene, private fx: FX, seed = 7) {
+    this.brain = new GacBrain(seed); this.body = new GacBody(scene)
+    this.piece = new ThrownPiece(scene); this.wave = new Shockwave(scene)
+    this.piece.onBreak = () => { this.brain.throwBroken(); this.onSound('hit.heavy', 0.7) }
+    this.brain.on = (ev) => this.event(ev)
+  }
+  get alive() { return this.brain.alive }
+  get hp() { return this.brain.hp }
+  get maxHp() { return this.brain.maxHp }
+
+  private event(ev: BEvent) {
+    const b = this.body
+    if (ev.e === 'telegraph') {
+      const id = ev.m.id
+      this.onSound(id === 'lao' ? 'bong.telegraph' : 'duel.telegraph', id === 'lao' || id === 'dat' ? 1.5 : 1)
+      if (id === 'nem') this.piece.pick()
+    } else if (ev.e === 'switch') this.onSound('duel.telegraph', 1.2)
+    else if (ev.e === 'strike') {
+      const id = ev.m.id
+      if (id === 'nem') { b.handPos(this.v); this.aim.set(0, 1.35, -0.35); this.piece.launch(this.v, this.aim, ev.m.travel); this.onSound('duel.whoosh', 1.3) }
+      else if (id === 'dat') { this.wave.start(b.root.position, this.aim.set(0, 0, -0.3), ev.m.travel); this.onSound('hit.heavy', 1.4) }
+      else if (id === 'lao') this.onSound('bong.lunge', 1.4)
+      else this.onSound('duel.whoosh')
+    } else if (ev.e === 'impact') { if (ev.m.id === 'nem') this.piece.clear() }
+    else if (ev.e === 'phase') {
+      if (ev.n === 2) { b.shatter(this.fx); this.onSound('hit.glass', 2) }
+      if (ev.n === 3) { b.dropBaton(this.fx); this.onSound('hit.metal', 1.5) }
+      this.piece.clear()
+    } else if (ev.e === 'dead') { this.piece.clear(); b.die(this.fx, new THREE.Vector3(0, 0, -1)) }
+    this.onEvent(ev)
+  }
+
+  hitParts() {
+    const p = this.body.root.position
+    return { a: new THREE.Vector3(p.x, 1.05, p.z), b: new THREE.Vector3(p.x, 2.3, p.z), r: 0.55, head: this.body.head.getWorldPosition(this.hv).clone(), hr: 0.2 }
+  }
+  takeHit(dmg: number, at: THREE.Vector3, dir: THREE.Vector3, fx: FX, weak: boolean, _m?: HitMeta) {
+    this.blocked = false; this.hitCooldown = 0.1
+    const h = this.brain.hitResult(this.heavyNext); this.lastAnswer = h.a
+    if (h.mult <= 0) {
+      this.blocked = true
+      const n = this.v.copy(dir).negate(); fx.sparks?.burst(at, n, dir)
+      this.onSound(h.a === 'shield' ? 'hit.glass' : 'hit.metal', 0.8); this.body.flinch(0.3); return false
     }
+    this.brain.damage(dmg * h.mult)
+    fx.blood(at, dir, this.blood, weak ? 46 : 28); fx.splash(at, dir, this.blood, weak ? 4 : 2)
+    this.body.flinch(weak ? 1.4 : 1)
+    if (!this.brain.alive) { this.onSound('bong.death', 1.5); return true }
+    this.onSound('bong.hurt'); return false
   }
-  private applyPhase() {
-    const p = DATA.phases[this.stage]
-    this.script.order = p.order; this.script.i = 0; this.script.tempo = p.tempo; this.script.idle = p.idle
-  }
-  static phaseFor(hp: number, max: number) { return DATA.phaseAt.filter(f => hp <= max * f).length }
-
-  /** while he walks his round (or is staggered) every hit lands; from behind it hurts more */
-  protected filter(dmg: number) {
-    const open = this.open || this.walking || this.script.state === 'stagger'
-    if (!open) return 0
-    this.lastDmg = dmg * (this.walking ? DATA.openMult : this.mult); return this.lastDmg
-  }
-  /** Phản đòn: Choáng 1.5 s */
-  parried() { this.reel(DATA.parryStun) }
-  protected onDie() { this.defeated = true; this.onDefeat() }
 
   update(dt: number, player: THREE.Vector3) {
-    if (!this.alive) return
-    const want = NguoiGac.phaseFor(this.hp, this.maxHp)
-    if (want > this.stage) {
-      this.stage = want; this.applyPhase(); this.walking = false; this.pendingWalk = false; this.flurry = 0
-      this.script.stagger(DATA.phaseStagger); this.onPhase(want + 1)
-    }
-    const p = this.root.position
-    if (this.walking) {
-      this.walkT -= dt; this.st += dt; this.status.tick(dt)
-      this.ang += DATA.walkSpeed * dt
-      const tx = player.x + Math.sin(this.ang) * DATA.walkRadius, tz = player.z - Math.cos(this.ang) * DATA.walkRadius
-      const k = 1 - Math.exp(-3 * dt)
-      p.x += (tx - p.x) * k; p.z += (tz - p.z) * k; p.y = 0
-      // back turned: he walks his round facing away from the player
-      this.root.rotation.y = Math.atan2(p.x - player.x, p.z - player.z)
-      this.flash(false)
-      this.animate(dt, 0.9, 0, 0, 0, false)
-      this.armR.rotation.x = -0.35; this.armR.rotation.z = -0.15
-      if (this.walkT <= 0) { this.walking = false; this.script.t = 0 }
-      return
-    }
-    // keep a slow ring drift while dueling (the camera circles him)
-    this.ang *= Math.exp(-1.5 * dt)
-    super.update(dt, new THREE.Vector3(player.x + Math.sin(this.ang) * 1.1, 0, player.z + 1.1 - Math.cos(this.ang) * 1.1))
-    if (this.pendingWalk && this.script.state === 'idle') {
-      this.pendingWalk = false; this.flurry = 0; this.walking = true; this.walkT = DATA.phases[this.stage].walk
-    }
+    this.hitCooldown -= dt
+    if (!this.brain.alive) { this.wave.update(dt); return }
+    this.brain.update(dt)
+    const b = this.brain
+    const nem = b.state === 'attack' && b.move.id === 'nem'
+    if (nem && !b.flying) { this.body.handPos(this.v); this.piece.hold(this.v.setY(this.v.y + 0.25)) }
+    else if (!b.flying) this.piece.clear()
+    this.piece.update(dt); this.wave.update(dt)
+    this.body.update(dt, b, player)
   }
 }

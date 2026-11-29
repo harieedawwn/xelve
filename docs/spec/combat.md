@@ -31,13 +31,23 @@ Every enemy attack has: wind-up pose (readable silhouette), weapon/limb angle sh
 Death: hitstop + body breaks into ink chunks + glyphs (ASCII dissolve on Trung bình/Cao), big blood burst, Màu motes fly to the voxel in hand.
 Weakpoints: head for all; nhieu core in chest when solid; khien hand holding the sign.
 
-## 6. Boss 1 — Người gác (lobby duel, L5)
-Human-size, very fast, baton. 3 phases (100/66/33%).
-- Moves: overhead (baton raised high → dodge sideways), side sweep (baton angled left → dodge right, and vice-versa), thrust (baton pointed at camera → Đỡ/Phản đòn only), feint in phase 3 (starts overhead, switches to sweep 200 ms later — the angle change is visible).
-- Every attack enters slow-mo 0.3× at 300 ms before impact for ≤ 0.6 s real time. Correct Né → counter window 0.5 s (he staggers). Phản đòn → Choáng 1.5 s.
-- Between flurries he walks his "round" (copies the guard's habit) — the opening to hit him from behind.
-- Arena camera: circles around him on a ring rail; ‹ › also strafe the ring.
-- Drops: Lõi Người gác, Bản vẽ Dao, Bản vẽ Kiếm.
+## 6. Boss 1 — Người gác (lobby duel, L5) — v2 (P24)
+Code: src/bosses/gacMoves.ts (all numbers) · gacBrain.ts (pure) · gacBody.ts · gacFx.ts · nguoigac.ts (glue) · gacBot.ts · scenes/boss1.ts.
+- **Body:** 2.7 m, deliberately wrong proportions: huge inverted-V torso (shoulders ~3× hip width, chest deep), small head sunk between the shoulder humps, arms to the knees, short bowed legs. Right hand: a 2 m baton (longer than the player). Left forearm: a riot shield cut from the lobby's glass door (frame + push bar). Charcoal low-poly; his colour (blue, blood-lam) leaks from the shoulder seams and opens brighter in the last 150 ms before an impact. Idle life: chest heaves, shoulders roll, baton taps the floor as he walks.
+- **Footwork, never waits:** he lives on a polar ring around the player (0 = straight ahead). Before every combo he strafes 0.25–0.65 rad (backs off when closer than 2 m), then closes to the range the next move needs (melee 1.6 m, mid 3.6, far 4.8); for a rush he often backs off behind one of the two lobby pillars and steps out of its line. Inside a combo he keeps stepping between hits (gap 0.3/0.24/0.2 s). Logged: longest standing still per phase must stay < 1.2 s.
+- **Combos** of 1–4 moves, drawn from a shuffled bag per phase (gacMoves `phases[].combos`):
+  - overhead (Né either side), sweep L/R (baton angled to one side → Né the other way), thrust (Né / Đỡ), feint (phase 2+: overhead turns into a sweep 0.26 s in; the angle change is visible),
+  - **Lao tới:** crouch 0.62 s, then a 0.5 s rush across the lobby → Né sideways (or Đỡ, 2 dmg soaked to 1),
+  - **Ném:** picks a chair / desk piece, throws it (0.85 s flight) → slash it in mid-air (it breaks: hitstop, he flinches 0.7 s = opening) or Né,
+  - **Đập đất** (phase 2+): two-handed slam, ink spikes run along the floor (0.42 s) → Đỡ (Phản đòn opens him; Né avoids it but opens nothing),
+  - **Khiên** (phase 1): frontal light hits bounce off the glass with sparks and a glass sound; heavy hits (full Lực) go through ×0.7; Phản đòn, Né counters, and hits during a melee wind-up (×0.4) get through. Phase 2 starts with the shield shattering (hitstop 0.22 s, impact frame, glass shards; +6 Thuỷ tinh to the save). Phase 2–3 the baton / arms guard instead (same rules, metal sound).
+  - **Phase 3:** drops the baton, fights with both long arms; fast grabs (0.4 s wind-up) → Đỡ breaks the grab (he staggers 0.9 s); Né avoids it but opens nothing.
+- **Slow-mo** (0.3× for ≤ 0.6 s real, 0.3 s before impact) only on the first instance of each attack type per phase (teaching); afterwards real time. Every attack has its own pose + sound (telegraph / whoosh / rush / glass / heavy slam).
+- **Openings come from skill:** Phản đòn → Choáng 1.5 s; correct Né on a counter move → he overcommits 0.6 s; broken thrown piece → 0.7 s; broken grab → 0.9 s. While reeling he lurches to 1.3 m (in blade reach) and takes ×1.5 inside the player's counter window. No scripted idle walks.
+- Phases at 100 / 66 / 33 % hp (1000). The phase change is a 1.1 s reel (not hittable). **Checkpoint:** player death restarts the current phase (boss hp back to the phase start, player hp full), not the fight.
+- Đỡ, ‹ › always on screen (a light weapon's Đỡ lets 1 chip through). Camera: looks at his chest (higher when he is close), turn speed capped 140°/s; Né slides the camera sideways.
+- Drops: Lõi Người gác, Bản vẽ Dao, Bản vẽ Kiếm; radio line "Số 07 đã qua sảnh." (story.md).
+- Check: `node scripts/boss1.mjs` (headless bot: ?bot=ne Né only + light weapon, ?bot=parry Phản đòn) and the vitest fight simulation in nguoigac.test.ts.
 
 ## 7. Boss 2 — Đống (car-park giant, L8)
 ~12 m tall, built from white cars. Arena has 6 cover positions on an arc (concrete pillars, a van, ticket booth…). The player moves between them with ‹ › (`coverDash`).

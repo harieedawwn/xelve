@@ -322,4 +322,12 @@ Next: P22
 - Checked: tsc, 170 vitest, build, shots ok. Timings not measured on device: walk time per level +30%, fights shorter; est. total within ±15%.
 - Left: feel unverified on a real phone; no slow/fast GIF; tune ROT/PACE.breath after playtest.
 
-Next: P24
+## P24 · Boss 1 làm lại — Người gác — DONE (run on Opus at the user's request)
+- combat.md#6 rewritten (v2). New: src/bosses/gacMoves.ts (data), gacBrain.ts (pure brain, polar footwork around the player, combos from a shuffled bag, first-of-type slow-mo per phase, shield/guard rules, checkpoint), gacBody.ts (2.7 m rig, inverted-V torso, sunk head, arms to the knees, 2 m baton, glass-door shield, blue seams), gacFx.ts (thrown chair/drawer Target, floor shockwave spikes), gacBot.ts; nguoigac.ts = glue Target; scenes/boss1.ts rewritten. Old DuelDummy-based Người gác removed (dueltest still uses DuelDummy/duel.ts).
+- Moves: overhead, sweep L/R, thrust, feint, Lao tới, Ném, Đập đất (p2+), grab (p3). Defense Attack has `counter:false` (Né avoids, no opening). Shield shatters at phase 2 (+6 Thuỷ tinh); baton dropped at phase 3. Boss hp 1000. Lobby got 2 free pillars. Boss room FX uses lobby bounds (debris no longer bounces at corridor width).
+- Đỡ icon (pad + tutorial) is now the weapon raised across with a blow landing on it, not a shield (user request; the guard pose was already the raised weapon).
+- Checked: tsc, 172 vitest (fight sim: Né-only and Phản đòn bots win, 3 seeds), `node scripts/boss1.mjs`: ne won 59 s 0 deaths, parry won 34 s 0 deaths, max idle 0.02/0.02/0.22 s; shots ok; screenshots of phases 1–3 viewed.
+- Left: feel unverified by a human; bot hits ignore blade reach (scene bot calls takeHit directly); tune GAC hp/tempo after playtest. Melee range 2.1 m — check a light weapon reaches him in wind-ups on device.
+- Gotchas: everything about the fight lives in GAC/GMOVES; `?boss&weapon=nhe&bot=ne|parry&seed=N` for checks.
+
+Next: P25

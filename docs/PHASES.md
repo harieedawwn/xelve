@@ -255,7 +255,7 @@ Done when: [ ] side-by-side GIF/screens of a slow vs fast swipe show clearly dif
 Model: Sonnet 5.5 · medium — tuning an existing system
 Deploy: yes · Screenshots: ≤3
 
-## P24 · Boss 1 làm lại — Người gác [TODO]
+## P24 · Boss 1 làm lại — Người gác [DONE]
 Feedback: doesn't look like a boss, ugly; fight feels like a turn-based game (he stands and waits); boring.
 Read: docs/spec/combat.md#6, docs/spec/story.md (L5), src/bosses/ (gac*), src/scenes/boss1.ts, src/enemies/base.ts (rig only)
 Do — rewrite combat.md#6 first with the design below, then build it:
