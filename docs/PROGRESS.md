@@ -356,3 +356,8 @@ Next: P26 (include L4/L6/L7 door check)
 - Gotchas: vite preview needs ~6 s to start in the scripts; output through `| tail` hides progress.
 
 Next: P27 (not yet defined) — first finish P26: boss2 bot, Vô tận hooks, L7 wave check
+
+## Manager — round 4 (2026-11-29)
+- Playtest → P27–P31. Story removed by user. P25/P26 leftovers moved to P31.
+
+Next: P27

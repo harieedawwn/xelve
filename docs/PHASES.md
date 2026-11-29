@@ -275,7 +275,7 @@ Done when: [ ] headless bot wins with only Né + light weapon and with Phản đ
 Model: Sonnet 5.5 · medium — design is fully written above; raise to high only if it fails twice
 Deploy: yes · Screenshots: ≤4
 
-## P25 · Cửa qua màn & chuyển cảnh trắng [PARTIAL]
+## P25 · Cửa qua màn & chuyển cảnh trắng [DONE — leftovers in P31]
 Feedback: level ends by walking into a wall. Wanted: reach a door, open it, beyond is blinding white, step in, the whole screen is white, a grid draws itself in, next level appears.
 Read: docs/spec/camera.md#3, src/scenes/chapter.ts (level end), src/ui/wipe.ts, room builders
 Do:
@@ -287,7 +287,7 @@ Done when: [ ] all 8 level ends use a door (headless run through every level end
 Model: Sonnet 5.5 · medium — spec is precise
 Deploy: yes · Screenshots: ≤3
 
-## P26 · Kiểm tra toàn chương + APK [PARTIAL]
+## P26 · Kiểm tra toàn chương + APK [DONE — leftovers in P31]
 Read: docs/PROGRESS.md (Round 3 entries), docs/INBOX.md
 Do:
 - Headless bot playthrough L1→L8 + Vô tận at Thấp and Cao using test hooks (auto-aim swipes, auto-Đỡ/Né), logging errors, stuck states (no progress 10 s), camera inside geometry, NaN positions, missing i18n keys. Fix everything found.
@@ -296,3 +296,58 @@ Do:
 Done when: [ ] bot finishes the whole chapter at both tiers with 0 errors · [ ] report lists every bug fixed
 Model: Sonnet 5.5 · medium
 Deploy: yes · APK: yes · Screenshots: ≤4
+
+---
+# Round 4 — playtest after P26 (2026-11-29). Priority: playable and fair before anything pretty.
+
+## P27 · Chế độ nhà phát triển + bỏ cốt truyện + bỏ quái nhỏ [TODO]
+Read: src/scenes/menu*.ts, src/ui/settingsPanel.ts, src/story/*, src/levels/ch1/*.ts, src/enemies/vo.ts, src/enemies/registry.ts, the `moKhoa` code from P26
+Do:
+1. **Dev mode, built to be deleted in one step:** everything in `src/dev/` (one folder) + exactly one import/registration line in main.ts. A "Nhà phát triển" toggle at the bottom of Cài đặt. When on: every level/boss/mode selectable from a dev panel, all Bản vẽ + materials unlocked with unlimited stock, god mode toggle, "thắng màn ngay" button, slow-mo toggle. Works in the APK too. Write `docs/REMOVE_DEV.md` with the exact delete steps (folder + line + i18n keys `dev.*`). Fold `moKhoa` into it.
+2. **Remove the story completely:** no signals/messages, no XEL-07, no wristbands, no VE signatures, no tally wall, no radio lines, no billboard countdown text, no chapter-end signature card (keep a plain "Hết chương 1" card). Delete story i18n keys and story.md content (leave one line: "Story removed by user, 2026-11-29"). Keep wall doodles only as unsigned tutorial drawings.
+3. **Remove the small enemies:** Bóng vỡ no longer splits (or remove the type entirely and replace its spawns with Bóng/Bóng chạy). No enemy smaller than 0.9 scale anywhere (Vô tận mini-boss scale-up is fine).
+Done when: [ ] grep finds no story words (XEL-07, VE, msg., tín hiệu) in src/ · [ ] dev panel can start every level and both bosses · [ ] REMOVE_DEV.md steps tested in a scratch branch build (then discarded)
+Model: Sonnet 5.5 · medium
+Deploy: yes · Screenshots: ≤3
+
+## P28 · Thả quái theo kịch bản + Bóng nhiễu tàng hình [TODO]
+Feedback: spawns feel random; enemies at the feet can't be hit.
+Read: docs/spec/combat.md#3 #5, wave data in src/levels/ch1/*.ts, src/scenes/chapter.ts (spawn + look), src/enemies/nhieu.ts
+Do:
+- Replace random/overlapping waves with **authored beats** per encounter, e.g. `[{at:0, type:'bong', from:'front', n:2}, {at:1.5, type:'bong', from:'right', n:1, cue:true}, {afterClear:true, from:'back', n:1, cue:true}, {afterClear:true, from:'front', n:3}]`. Rules: player always sees where each enemy comes from; side/back entries are announced (footstep sound from that side + camera glance 0.5 s before they appear); max 3 alive at once in L1–L4, 4 later.
+- Rewrite every level's encounters (L1–L8) in this format, following the pattern the user described: approach → one from the side → clear → one from behind → a group in front.
+- **Hit at the feet:** an enemy within 1.4 m is always hittable: its hit capsule extends down to the floor and the weapon target range extends downward (y to −0.45) when the look pitches down. Enemies stop at 1.3 m, never inside the player.
+- **Bóng nhiễu:** light invisibility: far away it is ~85% transparent (dithered, not soft alpha), flickers a static-texture frame every 1–2 s; when it winds up an attack it becomes fully visible; always hittable even while faint.
+Done when: [ ] every level uses beats; no enemy appears without a visible entry or a cue · [ ] bot test: an enemy standing at 1.3 m directly below eye line gets hit by a downward swipe
+Model: Sonnet 5.5 · medium
+Deploy: yes · Screenshots: ≤3
+
+## P29 · Sửa cảm giác cầm & chém [TODO]
+Feedback: after wild swiping the weapon drifts far from the finger; touching the screen already counts as a slash.
+Read: src/combat/weapon.ts, src/combat/feel.ts, src/combat/swingRot.ts, src/combat/sweep.ts
+Do:
+- **No drift:** weapon target = anchor + gain(curve) × (finger − touchDownPoint), anchor reset on every touch-down, target clamped to the range; spring state reset to the target on touch-down if the error > 0.15 m; on release return to rest. Test: 200 random wild swipes, then hold still → weapon within 3 cm of the mapped point.
+- **Touch ≠ slash:** touch-down = grip/ready only (no damage). A slash needs finger travel ≥ 4% of screen height within 120 ms AND tip speed over the threshold. Damage sweep is off until then. The raise animation on touch-down must not hit anything.
+Done when: [ ] both unit tests pass · [ ] tapping an enemy does no damage; a short flick does
+Model: Sonnet 5.5 · medium
+Deploy: no · Screenshots: 0
+
+## P30 · Boss 1: công bằng, dễ đọc, có di chuyển [TODO]
+Feedback: shield ugly; can't tell where throws go; attacks too fast to block; boss moves but the player doesn't; reading the tutorial while fighting is hard.
+Read: docs/spec/combat.md#6, src/bosses/gac*, src/scenes/boss1.ts, src/ui/combatPad.ts
+Do:
+- Remove the glass shield (and phase-2 shatter). Phase 2 change = faster combos + đập đất.
+- **Teaching pause:** the first time each attack type appears, freeze at 0.05× right before impact, show the one-line prompt + pulse the correct button, resume only when the player presses it (or after 6 s). Second time: 0.3× slow-mo. After that: real time.
+- **Readable timing:** all wind-ups ×1.6 in phase 1, ×1.3 phase 2, ×1.0 phase 3. Đỡ window 150→260 ms (Phản đòn perfect window stays 150 ms). Every wind-up has a sound + the weapon/arm held still for 250 ms at the top.
+- **Throws readable:** the object is lifted on one side, flies on a visible arc, a hard-edged light bar flashes on the screen edge of the side it will hit + 0.4× slow-mo for 0.4 s; Né to the other side or slash it.
+- **Player moves:** hold ‹ › = strafe around the ring (2 m/s, camera keeps the boss centred); tap = Né. The boss repositions but stays within a fair distance band (1.8–3.5 m); he only rushes from > 3.5 m.
+Done when: [ ] headless bot wins with only Đỡ, and with only Né · [ ] each attack's first appearance pauses with the right prompt · [ ] screenshots: throw telegraph, teaching pause
+Model: Sonnet 5.5 · high — fight fairness has failed twice; spec is exact
+Deploy: yes · Screenshots: ≤3
+
+## P31 · Hoàn tất kiểm tra + APK [TODO]
+Read: P26 "Left" notes in docs/PROGRESS.md
+Do: finish P25/P26 leftovers (boss2 bot, Vô tận hooks, L7 waves), run the bot through L1→L8 + Vô tận at Thấp and Cao after P27–P30, fix what breaks, release APK.
+Done when: [ ] bot completes the chapter at both tiers with 0 errors
+Model: Sonnet 5.5 · medium
+Deploy: yes · APK: yes · Screenshots: ≤3
