@@ -34,6 +34,12 @@ export class Enemy {
   /** vo: new enemies born from this one; the owner wires them (list, sound, strike) */
   onSpawn: (e: Enemy) => void = () => {}
   vel = new THREE.Vector3(); phase = Math.random() * 6; slotX = 0
+  /** P28: came from behind: stands 1.35 m behind the player instead of in front */
+  behind = false
+  /** P28: within FEEL.feetR of the player: the hit capsule reaches the floor so a low swing connects */
+  atFeet = false
+  /** distance to the player (xz), updated each frame */
+  range = 99
   /** hard parts the blade cannot pass through (P16: khien's sign) */
   hard?: BoxCollider[]
   hitCooldown = 0; struckPlayer = false; sound = 'bong'
@@ -81,7 +87,7 @@ export class Enemy {
   hitParts() {
     const p = this.root.position, s = this.root.scale.x, d = this.def
     return {
-      a: new THREE.Vector3(p.x, p.y + d.capLo * s, p.z), b: new THREE.Vector3(p.x, p.y + d.capHi * s, p.z), r: 0.27 * s,
+      a: new THREE.Vector3(p.x, p.y + (this.atFeet ? 0 : d.capLo * s), p.z), b: new THREE.Vector3(p.x, p.y + d.capHi * s, p.z), r: 0.27 * s,
       head: this.head.getWorldPosition(this.tmp).clone(), hr: 0.16 * s,
     }
   }
@@ -160,9 +166,10 @@ export class Enemy {
     const d = this.def, sprint = d.gait === 'sprint'
     this.st += dt; this.hitCooldown -= dt
     const p = this.root.position
-    const goal = this.tmp.set(player.x + this.slotX, 0, player.z - FEEL.stopGap)
+    const goal = this.tmp.set(player.x + this.slotX, 0, player.z + (this.behind ? FEEL.stopGap : -FEEL.stopGap))
     const to = goal.sub(p); to.y = 0
     const dist = to.length()
+    this.range = Math.hypot(p.x - player.x, p.z - player.z); this.atFeet = this.range < FEEL.feetR
     let speed = 0, armRaise = 0, push = 0, crouch = 0
     switch (this.state) {
       case 'emerge': speed = Math.max(1.8, d.speed); if (this.st > 0.5 && Math.abs(p.x) <= 1.2) this.setState('approach'); break

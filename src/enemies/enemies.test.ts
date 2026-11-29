@@ -4,7 +4,7 @@ import { ENEMIES } from './registry'
 import { Vo } from './vo'
 import { Khien } from './khien'
 import { Chay } from './chay'
-import { Nhieu } from './nhieu'
+import { Nhieu, nhieuVis } from './nhieu'
 import { Bong } from './bong'
 
 const fx: any = { blood() {}, splash() {}, addDebris() {} }
@@ -40,12 +40,19 @@ describe('enemies', () => {
     for (let i = 0; i < 600; i++) { c.update(1 / 60, player, () => hit++); maxY = Math.max(maxY, c.root.position.y); if (c.state === 'windup') wind = true }
     expect(wind && maxY > 0.5 && hit > 0).toBe(true)
   })
-  it('nhieu is only hittable while solid and ignores hits otherwise', () => {
-    const n = new Nhieu(mk(), new THREE.Vector3(0, 0, -6)); let solid = 0, phased = 0
-    for (let i = 0; i < 60 * 12; i++) { n.update(1 / 60, player, () => {}); n.hittable ? solid++ : phased++ }
-    expect(solid).toBeGreaterThan(60); expect(phased).toBeGreaterThan(60)
-    n.state = "stagger"; for (let i = 0; i < 400 && n.hittable; i++) { n.st = 0; n.update(1 / 60, player, () => {}) }; expect(n.hittable).toBe(false)
-    n.takeHit(30, at, dir, fx, false); expect(n.hp).toBe(35)
+  it('nhieu: always hittable; ~85% dithered far, fully drawn close or attacking', () => {
+    expect(nhieuVis(9, false)).toBeCloseTo(0.15); expect(nhieuVis(2, false)).toBe(1); expect(nhieuVis(9, true)).toBe(1)
+    const n = new Nhieu(mk(), new THREE.Vector3(0, 0, -9)); n.update(1 / 60, player, () => {})
+    expect(n.hittable).toBe(true); expect(n.isSolid).toBe(false)
+    n.takeHit(30, at, dir, fx, false); expect(n.hp).toBeLessThan(35)
+  })
+  it('enemy within 1.4 m has its capsule down to the floor; far ones do not', () => {
+    const b = new Bong(mk(), new THREE.Vector3(0, 0, -6)); b.update(1 / 60, player, () => {}); expect(b.hitParts().a.y).toBeGreaterThan(0.5)
+    const c = new Bong(mk(), new THREE.Vector3(0, 0, -1.2)); c.update(1 / 60, player, () => {}); expect(c.hitParts().a.y).toBe(0)
+  })
+  it('enemy from behind stands 1.3 m behind the player', () => {
+    const b = new Bong(mk(), new THREE.Vector3(0, 0, 6)); b.behind = true; b.state = 'approach'; run(b, 12)
+    expect(b.root.position.z).toBeGreaterThan(0.9); expect(b.root.position.z).toBeLessThan(1.5)
   })
   it('bong attack: windup then strike once per cycle', () => {
     const b = new Bong(mk(), new THREE.Vector3(0, 0, -1)); let n = 0; run(b, 6, () => n++); expect(n).toBeGreaterThanOrEqual(2)

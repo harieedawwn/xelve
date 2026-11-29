@@ -3,14 +3,21 @@ export type RoomId = 'corridor' | 'office' | 'stairwell' | 'alley' | 'lobby' | '
 /** entry (P15): door = out of doors[door]; left/right = from beyond the screen edge; drop = from above; phase = nhieu only */
 export type Entry = 'door' | 'left' | 'right' | 'drop' | 'phase'
 export interface Spawn { type: string; entry: Entry; door?: number }
-export interface Encounter { atS: number; wave: Spawn[]; mode: 'stop' | 'run' }
+/** encounters.md: where an enemy walks in from. doorN = out of door N (falls back to front if no door is ahead) */
+export type From = 'front' | 'left' | 'right' | 'back' | `door${number}`
+export interface Entrant { type: string; from: From; delay: number }
+/** beat trigger: seconds after the stop starts / alive+waiting ≤ N / all dead */
+export type Trig = { t: number } | { alive: number } | 'clear'
+export interface Beat { when: Trig; spawns: Entrant[] }
+/** a stop: body halts at atS, beats arrive in order. run = no halt, keeps walking at that speed until `to` (L3 run segment) */
+export interface Stop { atS: number; max: number; beats: Beat[]; run?: { to: number; speed: number } }
 export interface Pickup { atS: number; object: string; gives: string; side: -1 | 1; y?: number }
 export interface Doodle { atS: number; id: string; side: -1 | 1; y: number }
 export interface LevelData {
   id: number; name: string /* i18n key */; room: RoomId
   length: number                 // metres of rail
   speed: number                  // walking speed m/s
-  encounters: Encounter[]
+  stops: Stop[]
   pickups: Pickup[]
   doodles: Doodle[]
   /** what clearing the level unlocks (flags in save.unlocked) */

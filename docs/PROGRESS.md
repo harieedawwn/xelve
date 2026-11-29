@@ -373,3 +373,13 @@ Next: P27
 - Gotchas: dev unlock-all gets written to the normal save when the game persists; boss2 end card still uses timers only (no voice beat).
 
 Next: P28
+
+## P28 · Kịch bản quái từng màn + Bóng nhiễu tàng hình — DONE
+- New data: src/levels/stops.ts (helpers x/at/whenAlive/stop + pure StopRun: beats t+X / alive≤N, max alive, waits) + stops.test.ts. LevelData.encounters → `stops`; L1–L4, L6, L7 rewritten from encounters.md (two stops at the same atS = "→ clear → next"). L3 run segment = stop with `run:{to,speed}`. Old wave code (spawnWave/queue/overlap/creep/lead) deleted from chapter.ts; entry.ts keeps spawnPoint only for Vô tận.
+- entry.ts entrantPoint: front (distance by speed, ≈2.5 s visible), doorN (falls back to front if no door 1–14 m ahead), left/right/back with cue (2 footsteps, 0.6 s, head turns, ≤140°/s via rig cap). Back enemies set `behind` and stand 1.3 m behind.
+- Feet: stopGap 1.3; enemy within 1.4 m (`atFeet`) has capsule to the floor; weapon aim.yMin → −0.45 when looking down (dir.y < −0.3) with an enemy at the feet.
+- Bóng nhiễu: always hittable; dithered ~85% transparent far (hard checker), full when close (≤3 m) or attacking; static flicker 0.14 s every 1–2 s.
+- Checked: tsc, 184 vitest, build; playthrough bot thấp L1,L2,L3,L4 reach the door (0 errors); L6 reached the end in a manual run.
+- Not verified: one playthrough run of L6 stood 105 s at s≈34 (back bong stop) — not reproduced; likely the bot, check on device/with L6 again. L7 bot not rerun. No screenshots taken. Feel of cues/dither unverified on phone.
+
+Next: P29

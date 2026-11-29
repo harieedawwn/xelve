@@ -312,7 +312,7 @@ Done when: [ ] grep finds none of XEL-07 / VE / msg. / tín hiệu in src/ · [ 
 Model: Sonnet 5.5 · medium
 Deploy: yes · Screenshots: ≤2
 
-## P28 · Kịch bản quái từng màn + Bóng nhiễu tàng hình [TODO]
+## P28 · Kịch bản quái từng màn + Bóng nhiễu tàng hình [DONE]
 Read: docs/spec/encounters.md (whole file — implement exactly), src/levels/ch1/*.ts, src/scenes/chapter.ts (spawn, look, stops), src/enemies/nhieu.ts
 Do:
 - New encounter data format (stops + beats with triggers `t+X` / `alive≤N` / `clear`, `from`, cues, max alive) and the runner for it. Rewrite L1–L4, L6, L7 from encounters.md. Remove the old wave format.

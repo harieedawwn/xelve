@@ -8,8 +8,9 @@ import { Rail } from '../camera/rail'
 import { buildCorridor, HALF_W, HEIGHT, Z_END } from '../levels/corridor'
 import { buildRoom } from '../levels/rooms'
 import { level, CH1 } from '../levels/ch1'
-import type { LevelData, Spawn } from '../levels/ch1/types'
-import { spawnPoint, ENTRY, PACE } from '../levels/entry'
+import type { LevelData, Entrant } from '../levels/ch1/types'
+import { entrantPoint, frontDist, PACE } from '../levels/entry'
+import { StopRun, isSide } from '../levels/stops'
 import { pickThreat, clampPitch, THREAT, ThreatIn } from '../camera/threat'
 import { ENEMIES } from '../enemies/registry'
 import type { Enemy } from '../enemies/base'
@@ -17,6 +18,7 @@ import { FX } from '../render/fx'
 import { Weapon } from '../combat/weapon'
 import { equippedDesign } from '../weapon/store'
 import { PROFILES } from '../combat/profiles'
+import { FEEL } from '../combat/feel'
 import { sweep, spreadBurn } from '../combat/sweep'
 import { BladeContact, hardOf } from '../combat/contact'
 import { Bus } from '../combat/bus'
@@ -67,8 +69,8 @@ rig.onStep = () => audio.step()
 let state: State = 'title'
 const php = new PlayerHP(), bus = new Bus()
 let hp = MAX_HP
-let encIdx = 0, waveIdx = -1, pickIdx = 0, enemies: Enemy[] = []
-let breathT = 0, desat = 0, vigT = 0, clearT = 0, deadT = 0, impactQ = 0, lastImpact = -9, pickT = 0, hold: THREE.Object3D | null = null
+let stopIdx = 0, pickIdx = 0, enemies: Enemy[] = []
+let desat = 0, vigT = 0, clearT = 0, deadT = 0, impactQ = 0, lastImpact = -9, pickT = 0, hold: THREE.Object3D | null = null
 const prevQ = new THREE.Quaternion()
 const player = new THREE.Vector3()
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3()
@@ -118,21 +120,34 @@ else {
 
 // ---- encounters
 const wire = (e: Enemy) => { e.onSound = (n) => audio.play(n); e.onSpawn = (k) => { wire(k); enemies.push(k) } }
-// a wave spawns staggered (ENTRY.stagger apart), each enemy from its entry (levels/entry.ts): never popping up inside the view
-let queue: { sp: Spawn; i: number; t: number }[] = []
-const SLOTS = [-0.45, 0, 0.45]
-function spawnWave(idx = encIdx) {
-  waveIdx = idx; lv.encounters[idx].wave.forEach((sp, i) => queue.push({ sp, i, t: i * ENTRY.stagger }))
+// stop scripts (levels/stops.ts): the runner says WHAT may spawn now, entrantPoint says WHERE; left/right/back get a cue first
+interface Cue { en: Entrant; i: number; t: number; look: THREE.Vector3; stepped: number }
+let cues: Cue[] = [], cur: StopRun | null = null, curIdx = 0, relI = 0, runCfg: { to: number; speed: number } | null = null
+const zEnd = (world as any).zEnd ?? Z_END
+function startStop(idx: number) { curIdx = idx; cur = new StopRun(lv.stops[idx]); relI = 0; runCfg = lv.stops[idx].run ?? null }
+function place(en: Entrant, i: number) {
+  const pl = entrantPoint(en.from, i, player.z, world.doors, zEnd)
+  const b = ENEMIES[en.type](scene, pl.p); b.slotX = [0, -0.45, 0.45][i % 3]; b.behind = pl.behind
+  if (en.from === 'front') b.root.position.z = Math.max(player.z - frontDist(b.def.speed), zEnd + 1.5) // arrives ≈ 2.5 s after it shows, not 8
+  wire(b); audio.play('bong.appear'); enemies.push(b)
 }
-function spawnQueued(dt: number) {
-  for (const q of queue) if ((q.t -= dt) <= 0) {
-    const b = ENEMIES[q.sp.type](scene, spawnPoint(q.sp, q.i, player.z, world.doors)); b.slotX = SLOTS[q.i % 3]; wire(b); audio.play('bong.appear'); enemies.push(b)
+function release(en: Entrant) {
+  const i = relI++
+  if (!isSide(en.from)) { place(en, i); return }
+  const pl = entrantPoint(en.from, i, player.z, world.doors, zEnd)
+  audio.step(); cues.push({ en, i, t: 0.6, look: pl.look.setY(EYE), stepped: 0 })
+}
+function stepCues(dt: number) {
+  for (const q of cues) {
+    q.t -= dt
+    if (q.stepped === 0 && q.t < 0.35) { q.stepped = 1; audio.step() }
+    if (q.t <= 0) place(q.en, q.i)
   }
-  queue = queue.filter(q => q.t > 0)
+  cues = cues.filter(q => q.t > 0)
 }
 const alive = () => enemies.filter(e => e.alive)
-const active = () => alive().length + queue.length
-function clearEnemies() { enemies.forEach(e => e.alive && scene.remove(e.root)); enemies = []; queue = [] }
+const active = () => alive().length + cues.length + (cur ? cur.remaining : 0)
+function clearEnemies() { enemies.forEach(e => e.alive && scene.remove(e.root)); enemies = []; cues = [] }
 function impactFrame() { if (time.real - lastImpact < 0.4) return; lastImpact = time.real; impactQ = 2 }
 
 { const w = new URLSearchParams(location.search).get('weapon'); if (w && PROFILES[w]) weapon.setProfile(PROFILES[w]); else { const d = equippedDesign(); if (d) weapon.setDesign(d) } }
@@ -224,6 +239,7 @@ function lookAt() {
   } else if (state === 'pick') { const o = objPos(lv.pickups[pickIdx].object); if (o) w.lerp(tmpC.copy(o), 0.7) }
   if (state === 'door') { const g = smooth((doorT - 0.1) / 0.4); if (g > 0) w.lerp(tmpC.copy(exitDoor.handle), g * 0.9) }
   if (alive().length) fightLook(w)
+  if (cues.length && !alive().some(e => e.state === 'windup' || e.state === 'lunge')) w.copy(cues[0].look) // P28: the head turns to the sound
 }
 // threat look (camera/threat.ts): highest score wins; switching to a closer threat snaps the look spring to 90 ms
 let lookAtE: Enemy | null = null
@@ -268,33 +284,31 @@ function step(realDt: number) {
 
   if (state === 'wake' && rig.wakeT < 0 && rig.eyelid === 0) state = 'walk'
   if (state === 'walk') {
-    const enc = lv.encounters[encIdx], pk = lv.pickups[pickIdx]
-    rig.targetSpeed = lv.speed
-    const busy = active() > 0
-    if (busy && waveIdx < encIdx) rig.targetSpeed = PACE.creep // a straggler is still fighting: keep moving, slowly
-    breathT -= realDt
-    if (enc && waveIdx < encIdx && rig.s >= enc.atS - PACE.lead && breathT <= 0) spawnWave()
-    if (enc && rig.s >= enc.atS - 0.5 && breathT <= 0) { rig.targetSpeed = 0; state = 'fight'; if (waveIdx < encIdx) spawnWave(); encIdx++ }
-    else if (busy) { /* finish the straggler before pickups, message or the level end */ }
-    else if (pk && rig.s >= pk.atS && !enc) startPick()
-    else if (pk && rig.s >= pk.atS && enc && enc.atS > pk.atS) startPick()
-    else if (!enc && !pk && rig.s >= lv.length - 0.5) { rig.targetSpeed = 0; if (rig.speed < 0.05) finishLevel() }
+    const st = lv.stops[stopIdx], pk = lv.pickups[pickIdx]
+    rig.targetSpeed = cur && runCfg ? runCfg.speed : lv.speed
+    if (cur && runCfg && rig.s >= runCfg.to) { state = 'fight'; runCfg = null } // run segment over: finish what is still alive standing still
+    else if (!cur && st && !st.run && rig.s >= st.atS - 0.5) { rig.targetSpeed = 0; state = 'fight'; startStop(stopIdx++) }
+    else if (!cur && st?.run && rig.s >= st.atS) startStop(stopIdx++)
+    else if (cur) { /* a run segment is on: no pickups or level end */ }
+    else if (pk && rig.s >= pk.atS && !st) startPick()
+    else if (pk && rig.s >= pk.atS && st && st.atS > pk.atS) startPick()
+    else if (!st && !pk && rig.s >= lv.length - 0.5) { rig.targetSpeed = 0; if (rig.speed < 0.05) finishLevel() }
   } else if (state === 'door') doorStep(realDt)
   else if (state === 'fight' || state === 'clear') rig.targetSpeed = 0
   else if (state === 'pick') rig.targetSpeed = Math.min(PACE.pickWalk, lv.speed)
-  // overlap: with ≤ 1 left (and more encounters ahead) the walk resumes; that straggler fights on while the next wave comes
-  if (state === 'fight' && queue.length === 0 && alive().length > 0 && alive().length <= PACE.overlapAt && lv.encounters[encIdx]) { state = 'walk'; breathT = PACE.breath }
-  if (state === 'fight' && active() === 0) { state = 'clear'; clearT = PACE.clear }
+  if (cur && (state === 'fight' || runCfg) && deadT <= 0) for (const en of cur.step(dt, alive().length + cues.length)) release(en)
+  if (cur && cur.clear(alive().length + cues.length)) { if (state === 'fight') { state = 'clear'; clearT = PACE.clear } cur = null; runCfg = null }
   rig.fight = active() > 0 || state === 'fight'
   if (state === 'pick') { pickT += realDt; if (hold) hold.rotation.y += realDt * 1.2; if (pickT > 2.4) endPick() }
   if (state === 'clear' && (clearT -= realDt) <= 0) state = 'walk'
   if (deadT > 0) {
     deadT -= realDt
-    if (deadT <= 0) { clearEnemies(); php.reset(); hp = php.hp; ui.setHP(hp); spawnWave(waveIdx); state = 'fight' }
+    if (deadT <= 0) { clearEnemies(); php.reset(); hp = php.hp; ui.setHP(hp); startStop(curIdx); state = 'fight' }
   }
 
+  { const low = rig.cam.getWorldDirection(tmpA).y < -0.3 && alive().some(e => e.atFeet); weapon.aim.yMin = low ? FEEL.range.yFeet : FEEL.range.yMin }
   if (php.update(dt, alive().length > 0)) { hp = php.hp; ui.setHP(hp) }
-  spawnQueued(dt)
+  stepCues(dt)
   offerTutorial()
   motes.update(realDt)
   lookAt()
