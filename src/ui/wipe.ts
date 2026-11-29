@@ -2,6 +2,7 @@
 // the next screen (same page with `out`, or the next page load via reveal()) gets a slash along the seam (220 ms),
 // then the halves slide apart (380 ms). dir -1 = back (mirrored seam). Tap skips. Reduced motion: 150 ms crossfade.
 import { el } from './dom'
+import { doorReveal, doorOpen } from './doorfx'
 
 const KEY = 'xelve.cut'
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -43,6 +44,7 @@ export function wipe(dir: 1 | -1, mid: () => void, out = false) {
 
 /** call first thing on page load: if the last page left with a cut, start covered (opened by cutOpen) */
 export function reveal() {
+  if (doorReveal()) return
   let v: string | null = null
   try { v = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY) } catch { /* */ }
   if (!v) return
@@ -51,4 +53,4 @@ export function reveal() {
   setTimeout(cutOpen, 3000) // never leave the screen covered
 }
 /** the new screen is ready: slash + split */
-export function cutOpen() { const h = pending; pending = null; if (h) open(h) }
+export function cutOpen() { doorOpen(); const h = pending; pending = null; if (h) open(h) }

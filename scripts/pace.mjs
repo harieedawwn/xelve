@@ -15,10 +15,10 @@ await page.waitForFunction(() => window.__xelve && window.__xelve.state !== 'tit
 const res = await page.evaluate(async () => {
   const x = window.__xelve, t0 = performance.now()
   let idle = 0, maxIdle = 0, at = '', still = 0, maxStill = 0, lastS = x.rig.s, log = []
-  while (x.state !== 'end' && performance.now() - t0 < 240000) {
+  while (x.state !== 'end' && x.state !== 'door' && performance.now() - t0 < 240000) {
     await new Promise(r => setTimeout(r, 100))
     x.kill(1.5)
-    if (x.state === 'end') break
+    if (x.state === 'end' || x.state === 'door') break
     const story = x.state === 'pick' || x.state === 'wake'
     const near = x.enemies().some(e => e.alive && Math.hypot(e.root.position.x, e.root.position.z + x.rig.s) < 2.2)
     if (Math.abs(x.rig.s - lastS) < 0.01 && !story && !near) { idle += 0.1; maxIdle = Math.max(maxIdle, idle) } else idle = 0

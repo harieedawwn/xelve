@@ -5,7 +5,7 @@ import { QUALITY, Tier } from '../core/quality'
 import { Renderer } from '../render/pipeline'
 import { CameraRig, EYE } from '../camera/rig'
 import { Rail } from '../camera/rail'
-import { buildCorridor, HALF_W, HEIGHT } from '../levels/corridor'
+import { buildCorridor, HALF_W, HEIGHT, Z_END } from '../levels/corridor'
 import { buildRoom } from '../levels/rooms'
 import { level, CH1 } from '../levels/ch1'
 import type { LevelData, Spawn } from '../levels/ch1/types'
@@ -31,6 +31,9 @@ import { bindFinger } from '../core/input'
 import { settings, onSettings } from '../core/settings'
 import { save, persist } from '../core/save'
 import { wipe } from '../ui/wipe'
+import { doorFlood, doorGrid } from '../ui/doorfx'
+import { addExitDoor } from '../levels/exitDoor'
+import { DOOR_SEQ, doorPhase } from '../levels/doorSeq'
 import { Defense, DEFENSE, canBlockWith } from '../combat/defense'
 import { CombatPad } from '../ui/combatPad'
 import { playVoice } from '../story/voice'
@@ -44,7 +47,7 @@ import { Tutorial } from '../ui/tutorial'
 import { TUTORIAL } from '../ui/tutorialLogic'
 import { t } from '../i18n'
 
-type State = 'title' | 'wake' | 'walk' | 'fight' | 'clear' | 'pick' | 'end'
+type State = 'title' | 'wake' | 'walk' | 'fight' | 'clear' | 'pick' | 'door' | 'end'
 
 export function startChapter(canvas: HTMLCanvasElement, renderer: Renderer, ui: UI, audio: Audio, startTier: Tier, lv: LevelData, skipTitle: boolean) {
 let tier: Tier = startTier
@@ -53,6 +56,8 @@ const rig = new CameraRig(innerWidth / innerHeight)
 scene.add(rig.cam); rig.rail = Rail.straight(lv.length + 4)
 const world = lv.room === 'corridor' ? buildCorridor(scene) : buildRoom(scene, lv.room)
 const bounds = lv.room === 'corridor' ? { halfW: HALF_W, height: HEIGHT } : world as { halfW: number; height: number }
+const exitDoor = addExitDoor(scene, lv.room, (world as any).zEnd ?? Z_END)
+let doorT = 0, doorFlooded: HTMLElement | null = null, doorGoing = false, doorHold = 0
 const doodle = (world as any).doodle as THREE.Vector3 | undefined
 const fx = new FX(scene, bounds.halfW, bounds.height)
 const weapon = new Weapon(rig.cam)
@@ -179,10 +184,35 @@ function endPick() {
 function finishLevel() {
   state = 'end'; padContext(false); completeLevel(save(), lv); persist()
   const next = level(lv.id + 1)
-  const go = () => { if (next) wipe(1, () => { location.href = `${location.pathname}?level=${next.id}&go=1` }); else ui.showCard(true) }
-  if (!lv.forge) { setTimeout(go, 900); return }
+  const go = () => { if (next) startDoor(next.id); else ui.showCard(true) }
+  if (!lv.forge) { go(); return }
   const f = new Forge({ khoiSize: khoiSize(save()), unlocked: Object.keys(BLUEPRINTS).filter(k => save().unlocked.includes(k)), onBack: () => { f.root.remove(); go() }, onSound: (n, p) => audio.play(n, p) })
   tut.show('forge'); setTimeout(() => { tut.did('forge'); tut.hide(); ui.root.appendChild(f.root) }, 1400)
+}
+
+/** P25: walk to the door, glance at the handle, push, white floods, grid draws, next level loads (hold = skip) */
+function startDoor(nextId: number) {
+  state = 'door'; doorT = 0; doorFlooded = null; doorGoing = false; padContext(false)
+  const leave = () => {
+    if (doorGoing) return; doorGoing = true
+    const fl = doorFlooded ?? doorFlood(1)
+    doorGrid(fl, (done) => { location.href = `${location.pathname}?level=${nextId}&go=1`; done() }, () => audio.play('pen.scratch'))
+  }
+  doorLeave = leave
+}
+let doorLeave: (() => void) | null = null
+addEventListener('pointerdown', () => { doorHold = performance.now() })
+addEventListener('pointerup', () => { doorHold = 0 })
+function doorStep(realDt: number) {
+  const atEnd = rig.s >= rig.rail.length - 0.05
+  rig.targetSpeed = atEnd ? 0 : lv.speed
+  if (!atEnd) return
+  const t0 = doorT; doorT += realDt
+  const ph = doorPhase(doorT)
+  if (t0 < DOOR_SEQ.push && doorT >= DOOR_SEQ.push) { audio.play('door.latch'); audio.play('door.creak') }
+  exitDoor.open(ph.open)
+  if (!doorFlooded && doorT >= DOOR_SEQ.flood) doorFlooded = doorFlood((DOOR_SEQ.grid - DOOR_SEQ.flood) * 1000)
+  if (doorT >= DOOR_SEQ.grid || (doorHold && performance.now() - doorHold > 500)) doorLeave?.()
 }
 
 function lookAt() {
@@ -193,6 +223,7 @@ function lookAt() {
     const p = lv.pickups[pickIdx], o = p && objPos(p.object)
     if (o) { const g = smooth((rig.s - (p.atS - 3)) / 1.2); if (g > 0) w.lerp(tmpC.copy(o), g * 0.8) }
   } else if (state === 'pick') { const o = objPos(lv.pickups[pickIdx].object); if (o) w.lerp(tmpC.copy(o), 0.7) }
+  if (state === 'door') { const g = smooth((doorT - 0.1) / 0.4); if (g > 0) w.lerp(tmpC.copy(exitDoor.handle), g * 0.9) }
   if (alive().length) fightLook(w)
 }
 // threat look (camera/threat.ts): highest score wins; switching to a closer threat snaps the look spring to 90 ms
@@ -251,7 +282,8 @@ function step(realDt: number) {
     else if (!msgDone && lv.message && rig.s >= lv.message.atS && (!enc || enc.atS > lv.message.atS)) { msgDone = true; playVoice(lv.message.id) }
     else if (!enc && !pk && rig.s >= lv.length - 0.5) { rig.targetSpeed = 0; if (rig.speed < 0.05 && msgDone === !!lv.message) finishLevel() }
     else if (!enc && !pk && lv.message && !msgDone) { /* waiting for the message position */ }
-  } else if (state === 'fight' || state === 'clear') rig.targetSpeed = 0
+  } else if (state === 'door') doorStep(realDt)
+  else if (state === 'fight' || state === 'clear') rig.targetSpeed = 0
   else if (state === 'pick') rig.targetSpeed = Math.min(PACE.pickWalk, lv.speed)
   // overlap: with ≤ 1 left (and more encounters ahead) the walk resumes; that straggler fights on while the next wave comes
   if (state === 'fight' && queue.length === 0 && alive().length > 0 && alive().length <= PACE.overlapAt && lv.encounters[encIdx]) { state = 'walk'; breathT = PACE.breath }

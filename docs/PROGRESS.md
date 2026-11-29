@@ -330,4 +330,13 @@ Next: P22
 - Left: feel unverified by a human; bot hits ignore blade reach (scene bot calls takeHit directly); tune GAC hp/tempo after playtest. Melee range 2.1 m — check a light weapon reaches him in wind-ups on device.
 - Gotchas: everything about the fight lives in GAC/GMOVES; `?boss&weapon=nhe&bot=ne|parry&seed=N` for checks.
 
-Next: P25
+## P25 · Cửa qua màn & chuyển cảnh trắng — PARTIAL
+- Inbox: Đỡ icon = shield again (combatPad.ts + tutorial.ts); INBOX item moved to Done.
+- New: src/levels/exitDoor.ts (frame, hinged leaf, pure-white plane beyond; leaf colour per room), doorSeq.ts (timing: glance 0.5, push/creak+latch 0.6, open 1.6, flood 1.2, grid 2.4 s) + test, src/ui/doorfx.ts (white flood, ink perspective grid drawn stroke by stroke in 600 ms with pen.scratch ticks, kept across page load via sessionStorage `xelve.door`, lines fade when the next level is ready; wired through wipe.ts reveal()/cutOpen()), CSS in style.css, sounds door.creak / door.latch / pen.scratch (recipes/world.ts).
+- chapter.ts: state 'door': rig walks to the rail end (≥0.8 m before the wall), look glances at the handle, door opens, flood, grid, next level. Hold 0.5 s = skip. Forge levels (L2, L4): door after Xưởng "Quay lại". Chapter end (no next level) still shows the card. boss1.ts win → same flood + grid (when ?level flow).
+- scripts/doors.mjs = headless door check; scripts/pace.mjs now also stops at state 'door'.
+- Checked: tsc, 174 vitest, build; doors.mjs: L1 and L3 reach the next level via door (0 page errors); 1 screenshot mid-grid viewed.
+- NOT verified: L2, L4, L6, L7 in doors.mjs (the skip-to-end bot stays stuck in fights/Xưởng — harness issue, not confirmed as game bug; try pace.mjs per level and check that the Xưởng back button selector `button.ib` is right); L5/L8 have no walkable door (boss rooms): L5 uses flood + grid only, L8 keeps the chapter card. Weapon hand pushing the door is not animated (camera glance + door swing only). No screenshot of the 3D door itself.
+- Gotchas: the door sits on the room end wall; `doorStep` uses rig.rail.length as the stop.
+
+Next: P25 (finish: verify L2/L4/L6/L7, door in boss rooms, hand push), then P26

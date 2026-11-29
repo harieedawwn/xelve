@@ -275,7 +275,7 @@ Done when: [ ] headless bot wins with only Né + light weapon and with Phản đ
 Model: Sonnet 5.5 · medium — design is fully written above; raise to high only if it fails twice
 Deploy: yes · Screenshots: ≤4
 
-## P25 · Cửa qua màn & chuyển cảnh trắng [TODO]
+## P25 · Cửa qua màn & chuyển cảnh trắng [PARTIAL]
 Feedback: level ends by walking into a wall. Wanted: reach a door, open it, beyond is blinding white, step in, the whole screen is white, a grid draws itself in, next level appears.
 Read: docs/spec/camera.md#3, src/scenes/chapter.ts (level end), src/ui/wipe.ts, room builders
 Do:

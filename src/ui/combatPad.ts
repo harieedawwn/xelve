@@ -7,7 +7,7 @@ const SVG = {
   left: '<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>',
   right: '<svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg>',
   /** Đỡ: the weapon raised across, a blow landing on it (not a shield) */
-  guard: '<svg viewBox="0 0 24 24"><path d="M3 14h14l4-2"/><path d="M17 11v6"/><path d="M8 4l2 6M15 4l-2 6"/></svg>',
+  guard: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6l-2 4-5 5-5-5-2-4V6z"/><path d="M12 7v10"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M4 15l8-8 8 8"/></svg>',
 }
 

@@ -25,7 +25,7 @@ import { save, persist } from '../core/save'
 import { grant } from '../story/drops'
 import { completeLevel } from '../story/progress'
 import { level } from '../levels/ch1'
-import { wipe } from '../ui/wipe'
+import { doorFlood, doorGrid } from '../ui/doorfx'
 import { el } from '../ui/dom'
 import { Tutorial } from '../ui/tutorial'
 import { t } from '../i18n'
@@ -80,7 +80,7 @@ export function startBoss1(canvas: HTMLCanvasElement, renderer: Renderer, audio:
     won = true; stats.won = true
     time.slowmo(0.8, 0.25)
     stats.gained = grant(save(), 'nguoigac'); completeLevel(save(), level(5)!); persist()
-    if (q.has('level')) setTimeout(() => wipe(1, () => { location.href = `${location.pathname}?level=6&go=1` }), 7000)
+    if (q.has('level')) setTimeout(() => doorGrid(doorFlood(900), (done) => { location.href = `${location.pathname}?level=6&go=1`; done() }, () => audio.play('pen.scratch')), 7000)
     setTimeout(() => { audio.play('radio.crackle'); say('radio.l5', 4) }, 1400)
   }
   boss.onEvent = (ev) => {

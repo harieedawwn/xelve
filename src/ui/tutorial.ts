@@ -11,7 +11,7 @@ const TI: Record<TutId, string> = {
   head: sv('<path d="M8 9a4 4 0 0 1 8 0v4H8z"/><path d="M12 15v6M9 21h6"/>'),
   forge: ICON.forge,
   luc: sv('<path d="M5 20h14M7 20V9l5-5 5 5v11"/>'),
-  block: sv('<path d="M3 14h14l4-2"/><path d="M17 11v6"/><path d="M8 4l2 6M15 4l-2 6"/>'),
+  block: sv('<path d="M12 3l7 3v6l-2 4-5 5-5-5-2-4V6z"/><path d="M12 7v10"/>'),
   dodge: sv('<path d="M8 5l-6 7 6 7M16 5l6 7-6 7"/>'),
   cover: sv('<path d="M8 5l-6 7 6 7M16 5l6 7-6 7"/>'),
   leap: sv('<path d="M4 15l8-8 8 8"/><path d="M12 7v13"/>'),

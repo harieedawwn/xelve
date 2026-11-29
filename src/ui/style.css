@@ -86,3 +86,13 @@ svg { stroke-linecap: square; stroke-linejoin: miter; }
   .glyph b, .tap { animation-duration: 1ms; animation-delay: 0s; } .rotate svg { animation: none; }
   .vox, .fx, .ib, .btn { transition: none; }
 }
+
+/* P25: door transition — pure paper-white sheet + ink grid (no gradient, no glow) */
+.doorfx { position: fixed; inset: 0; z-index: 31; background: var(--paper); pointer-events: none; }
+.doorfx.flood { opacity: 0; transition: opacity var(--ms, 700ms) cubic-bezier(.5, 0, .9, .6); }
+.doorfx.flood.on { opacity: 1; }
+.doorfx canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; transition: opacity 400ms linear; }
+.doorfx.solid { background: var(--paper); transition: opacity 500ms linear 200ms; }
+.doorfx.lift { opacity: 0; }
+.doorfx.lift canvas { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .doorfx.flood, .doorfx.solid, .doorfx canvas { transition-duration: 120ms; transition-delay: 0s; } }
